@@ -1,0 +1,86 @@
+/*
+ * theme-v2.css
+ * Override token desain v1 ke gaya v2.
+ * Dimuat paling akhir di <head>.
+ * JANGAN edit variabel :root di Premium.css — cukup override di sini.
+ * Invoice (#invoiceContent) dikecualikan — tetap terang.
+ */
+
+:root {
+  /* ── Background ───────────────────────────────────────────── */
+  --darker:       #0d0c0b;   /* v1: #0B1120  → v2: --bg  */
+  --dark:         #161412;   /* v1: #111827  → v2: --bg2 */
+  --surface:      #161412;   /* v1: #151F33  → v2: --bg2 */
+  --surface2:     #24201c;   /* v1: #1C2840  → v2: --jacket */
+  --secondary:    #24201c;   /* v1: #1A2744  → v2: --jacket */
+
+  /* ── Aksen / Warna utama ──────────────────────────────────── */
+  --primary:      #f2b45a;   /* v1: #C9A84C  → v2: --glow */
+  --primary-light:#fff3d9;   /* v1: #E8C97A  → v2: --core */
+  --primary-dim:  rgba(242, 180, 90, 0.15); /* disesuaikan ke glow */
+  --accent:       #f2b45a;   /* v1: #4A6FA5  → v2: glow (tidak ada accent berbeda) */
+
+  /* ── Teks ─────────────────────────────────────────────────── */
+  --light:        #f1ece4;   /* v1: #F5F0E8  → v2: --ink */
+  --light-dim:    rgba(241, 236, 228, 0.72);
+  --gray:         #a39b8f;   /* v1: #7D8BA8  → v2: --mute */
+  --gray-light:   #c4bdb5;   /* v1: #A9B4CA  → v2: lighter mute */
+
+  /* ── Border ───────────────────────────────────────────────── */
+  --border:       #2a2622;   /* v1: rgba(201,168,76,.18) → v2: --line */
+  --border-soft:  rgba(255, 255, 255, 0.07); /* sama dengan v2: --sheen */
+
+  /* ── Radius ───────────────────────────────────────────────── */
+  --radius-sm:    6px;       /* v1: 8px   → v2: kartu 6px */
+  --radius-md:    6px;       /* v1: 14px  → v2: kartu 6px */
+  --radius-lg:    999px;     /* v1: 22px  → v2: tombol pill 999px */
+  --radius-xl:    999px;     /* v1: 32px  → v2: pill */
+
+  /* ── Shadow ───────────────────────────────────────────────── */
+  --shadow-gold:  0 0 30px rgba(242, 180, 90, 0.18);
+  --shadow-card:  0 8px 32px rgba(0, 0, 0, 0.45);
+  --shadow-elevate: 0 20px 60px rgba(0, 0, 0, 0.55);
+
+  /* ── Font ─────────────────────────────────────────────────── */
+  --font-body:    'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* --font-display tetap Cormorant Garamond untuk invoice */
+}
+
+/* ── Body background & warna teks ─────────────────────────── */
+body {
+  background: var(--darker);
+  color: var(--light);
+}
+
+/* ── Hero background gradient pakai token baru ─────────────── */
+.hero-bg,
+.hero-section {
+  background: var(--darker);
+}
+
+/* ── Kartu produk radius v2 ────────────────────────────────── */
+.product-card,
+.contact-card,
+.kategori-card,
+.admin-stat-card,
+.admin-card,
+.w-pay-card,
+.w-tip {
+  border-radius: var(--radius-sm);
+}
+
+/* ── Tombol pill v2 ────────────────────────────────────────── */
+.hero-cta-primary,
+.hero-cta-secondary,
+.cat-btn,
+.contact-link,
+.btn-login {
+  border-radius: var(--radius-lg);
+}
+
+/* ── Invoice: KECUALIKAN dari override gelap ─────────────────
+   #invoiceContent dan turunannya tetap terang (warna di invoice.css). */
+#invoiceContent,
+#invoiceContent * {
+  /* tidak ada override di sini — biarkan invoice.css berlaku */
+}
