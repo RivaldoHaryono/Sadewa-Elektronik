@@ -84,3 +84,22 @@ body {
 #invoiceContent * {
   /* tidak ada override di sini — biarkan invoice.css berlaku */
 }
+
+/* ── Contact card & link: tetap kotak ─────────────────────── */
+.contact-card {
+  border-radius: 6px;
+}
+.contact-link {
+  border-radius: 6px;
+}
+
+/* ── AI Chat section: tetap kotak ─────────────────────────── */
+.chat-section {
+  border-radius: 6px;
+}
+.chat-input-container {
+  border-radius: 6px;
+}
+#sendBtn {
+  border-radius: 6px;
+}
