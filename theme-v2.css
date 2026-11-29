@@ -1,105 +1,462 @@
 /*
- * theme-v2.css
- * Override token desain v1 ke gaya v2.
- * Dimuat paling akhir di <head>.
- * JANGAN edit variabel :root di Premium.css — cukup override di sini.
- * Invoice (#invoiceContent) dikecualikan — tetap terang.
+ * theme-v2.css — Sadewa Elektronik Color Palette Refinement
+ * Dimuat PALING AKHIR di <head>, setelah semua CSS lain.
+ *
+ * ATURAN:
+ * - Hanya override nilai; jangan ubah struktur atau nama variabel.
+ * - Invoice (#invoiceContent) dikecualikan — tetap terang.
+ * - @media print tidak disentuh.
+ * - Tidak ada JS, HTML, ID, class, onclick yang diubah.
+ *
+ * HIERARKI LATAR:
+ *   L1 halaman     #0D0C0B  --darker
+ *   L2 section     #161412  --dark / --surface
+ *   L3 kartu       #1C1916  --surface2
+ *   L4 modal/elev  #231F1B  --secondary
  */
 
+/* ═══════════════════════════════════════════════════════════
+   1. DESIGN TOKENS
+   ═══════════════════════════════════════════════════════════ */
 :root {
-  /* ── Background ───────────────────────────────────────────── */
-  --darker:       #0d0c0b;   /* v1: #0B1120  → v2: --bg  */
-  --dark:         #161412;   /* v1: #111827  → v2: --bg2 */
-  --surface:      #161412;   /* v1: #151F33  → v2: --bg2 */
-  --surface2:     #24201c;   /* v1: #1C2840  → v2: --jacket */
-  --secondary:    #24201c;   /* v1: #1A2744  → v2: --jacket */
+  /* -- Latar ------------------------------------------------- */
+  --darker:        #0D0C0B;   /* L1: halaman utama           */
+  --dark:          #161412;   /* L2: section, body           */
+  --surface:       #161412;   /* L2: alias --dark            */
+  --surface2:      #1C1916;   /* L3: kartu, input            */
+  --secondary:     #231F1B;   /* L4: modal, elevated         */
 
-  /* ── Aksen / Warna utama ──────────────────────────────────── */
-  --primary:      #f2b45a;   /* v1: #C9A84C  → v2: --glow */
-  --primary-light:#fff3d9;   /* v1: #E8C97A  → v2: --core */
-  --primary-dim:  rgba(242, 180, 90, 0.15); /* disesuaikan ke glow */
-  --accent:       #f2b45a;   /* v1: #4A6FA5  → v2: glow (tidak ada accent berbeda) */
+  /* -- Aksen ------------------------------------------------- */
+  --primary:       #E8A84E;   /* emas amber — sedikit lebih tenang dari F2B45A */
+  --primary-light: #F5D99A;   /* hover/highlight ringan      */
+  --primary-dim:   rgba(232, 168, 78, 0.12);
+  --accent:        #E8A84E;   /* alias --primary             */
 
-  /* ── Teks ─────────────────────────────────────────────────── */
-  --light:        #f1ece4;   /* v1: #F5F0E8  → v2: --ink */
-  --light-dim:    rgba(241, 236, 228, 0.72);
-  --gray:         #a39b8f;   /* v1: #7D8BA8  → v2: --mute */
-  --gray-light:   #c4bdb5;   /* v1: #A9B4CA  → v2: lighter mute */
+  /* -- Teks -------------------------------------------------- */
+  --light:         #F1ECE4;   /* teks utama                  */
+  --light-dim:     rgba(241, 236, 228, 0.65);
+  --gray:          #9C9488;   /* teks sekunder               */
+  --gray-light:    #BDB5A8;   /* teks tersier / placeholder  */
 
-  /* ── Border ───────────────────────────────────────────────── */
-  --border:       #2a2622;   /* v1: rgba(201,168,76,.18) → v2: --line */
-  --border-soft:  rgba(255, 255, 255, 0.07); /* sama dengan v2: --sheen */
+  /* -- Border ------------------------------------------------ */
+  --border:        #2A2622;   /* border default              */
+  --border-soft:   rgba(255, 255, 255, 0.055);
 
-  /* ── Radius ───────────────────────────────────────────────── */
-  --radius-sm:    6px;       /* v1: 8px   → v2: kartu 6px */
-  --radius-md:    6px;       /* v1: 14px  → v2: kartu 6px */
-  --radius-lg:    999px;     /* v1: 22px  → v2: tombol pill 999px */
-  --radius-xl:    999px;     /* v1: 32px  → v2: pill */
+  /* -- Radius ------------------------------------------------ */
+  --radius-sm:     4px;
+  --radius-md:     6px;
+  --radius-lg:     8px;
+  --radius-xl:     12px;
 
-  /* ── Shadow ───────────────────────────────────────────────── */
-  --shadow-gold:  0 0 30px rgba(242, 180, 90, 0.18);
-  --shadow-card:  0 8px 32px rgba(0, 0, 0, 0.45);
-  --shadow-elevate: 0 20px 60px rgba(0, 0, 0, 0.55);
+  /* -- Shadow ------------------------------------------------ */
+  --shadow-gold:   0 0 24px rgba(232, 168, 78, 0.14);
+  --shadow-card:   0 4px 24px rgba(0, 0, 0, 0.4);
+  --shadow-elevate:0 16px 48px rgba(0, 0, 0, 0.5);
 
-  /* ── Font ─────────────────────────────────────────────────── */
-  --font-body:    'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* --font-display tetap Cormorant Garamond untuk invoice */
+  /* -- Font -------------------------------------------------- */
+  --font-body:     'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* --font-display tetap Cormorant Garamond (untuk invoice .inv-brand-name) */
 }
 
-/* ── Body background & warna teks ─────────────────────────── */
+/* ═══════════════════════════════════════════════════════════
+   2. BASE
+   ═══════════════════════════════════════════════════════════ */
 body {
   background: var(--darker);
   color: var(--light);
 }
 
-/* ── Hero background gradient pakai token baru ─────────────── */
-.hero-bg,
-.hero-section {
-  background: var(--darker);
+/* ═══════════════════════════════════════════════════════════
+   3. BACKGROUND ANIMATION (hero)
+   Ganti gradient biru lama dengan warm dark palette.
+   ═══════════════════════════════════════════════════════════ */
+.bg-animation {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -5%,  rgba(232,168,78,.05) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 85% 95%,  rgba(232,168,78,.03) 0%, transparent 50%),
+    linear-gradient(170deg, #0D0C0B 0%, #161412 60%, #0D0C0B 100%);
 }
 
-/* ── Kartu produk radius v2 ────────────────────────────────── */
-.product-card,
-.contact-card,
-.kategori-card,
-.admin-stat-card,
-.admin-card,
-.w-pay-card,
-.w-tip {
+/* Grid overlay: warnai ulang ke amber sangat redup */
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(232,168,78,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232,168,78,.018) 1px, transparent 1px);
+}
+
+/* Hero bg: hapus warna biru/ungu, ganti ke dark warm */
+.hero-bg {
+  background:
+    radial-gradient(ellipse 60% 50% at 70% 35%, rgba(232,168,78,.06) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 65% at 20% 70%, rgba(232,168,78,.03) 0%, transparent 50%),
+    linear-gradient(155deg, #0D0C0B 0%, #161412 50%, #0D0C0B 100%);
+}
+
+/* Hero section background */
+.hero-section {
+  background: transparent; /* biarkan .bg-animation yang menentukan */
+}
+
+/* Hero orbs: ganti ke amber */
+.hero-orb-1 { background: radial-gradient(circle, rgba(232,168,78,.18) 0%, transparent 70%); }
+.hero-orb-2 { background: radial-gradient(circle, rgba(232,168,78,.10) 0%, transparent 70%); }
+.hero-orb-3 { background: radial-gradient(circle, rgba(232,168,78,.07) 0%, transparent 70%); }
+
+/* ═══════════════════════════════════════════════════════════
+   4. NAVIGASI
+   ═══════════════════════════════════════════════════════════ */
+nav {
+  background: rgba(13,12,11,.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   5. KARTU PRODUK
+   ═══════════════════════════════════════════════════════════ */
+.product-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+.product-card:hover {
+  border-color: rgba(232,168,78,.35);
+  box-shadow: 0 2px 16px rgba(0,0,0,.35);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   6. SECTION & KARTU KATEGORI
+   ═══════════════════════════════════════════════════════════ */
+.kategori-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.kategori-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.kategori-card:hover {
+  border-color: rgba(232,168,78,.4);
+  background: #201D19;
+}
+
+.kategori-icon {
+  background: radial-gradient(circle at 30% 30%, #231F1B, #161412);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
 
-/* ── Tombol pill v2 ────────────────────────────────────────── */
-.hero-cta-primary,
-.hero-cta-secondary,
-.cat-btn,
-.contact-link,
-.btn-login {
-  border-radius: var(--radius-lg);
-}
-
-/* ── Invoice: KECUALIKAN dari override gelap ─────────────────
-   #invoiceContent dan turunannya tetap terang (warna di invoice.css). */
-#invoiceContent,
-#invoiceContent * {
-  /* tidak ada override di sini — biarkan invoice.css berlaku */
-}
-
-/* ── Contact card & link: tetap kotak ─────────────────────── */
+/* ═══════════════════════════════════════════════════════════
+   7. CONTACT CARDS — kotak (tidak bulat)
+   ═══════════════════════════════════════════════════════════ */
 .contact-card {
-  border-radius: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.contact-card:hover {
+  border-color: rgba(232,168,78,.35);
 }
 .contact-link {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
-/* ── AI Chat section: tetap kotak ─────────────────────────── */
+/* ═══════════════════════════════════════════════════════════
+   8. AI CHAT SECTION — kotak (tidak bulat)
+   ═══════════════════════════════════════════════════════════ */
 .chat-section {
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 .chat-input-container {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
 }
 #sendBtn {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: #1A1208;
 }
+#sendBtn:hover:not(:disabled) {
+  background: var(--primary-light);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   9. KERANJANG & CHECKOUT MODALS
+   ═══════════════════════════════════════════════════════════ */
+.cart-sidebar,
+.payment-container {
+  background: var(--secondary);
+  border-left: 1px solid var(--border);
+}
+.cart-header,
+.payment-header {
+  border-bottom: 1px solid var(--border);
+}
+.cart-item {
+  border-bottom: 1px solid var(--border);
+}
+
+/* Input field checkout */
+.form-group-payment input,
+.form-group-payment select,
+.form-group-payment textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: var(--radius-md);
+}
+.form-group-payment input:focus,
+.form-group-payment select:focus,
+.form-group-payment textarea:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   10. METODE PEMBAYARAN — tab & kartu
+   ═══════════════════════════════════════════════════════════ */
+.payment-tab {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface2);
+}
+.payment-tab.active {
+  border-color: var(--primary);
+  background: var(--secondary);
+}
+.payment-option {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.payment-option.selected {
+  border-color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   11. MODAL PRODUK DETAIL
+   ═══════════════════════════════════════════════════════════ */
+.product-detail-content,
+.product-detail-modal {
+  background: var(--secondary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   12. ADMIN PANEL
+   ═══════════════════════════════════════════════════════════ */
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.admin-stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.admin-order-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.admin-order-item:hover {
+  border-color: rgba(232,168,78,.3);
+  background: #201D19;
+}
+.admin-topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   13. FORM INPUTS GLOBAL
+   ═══════════════════════════════════════════════════════════ */
+input[type="text"],
+input[type="number"],
+input[type="tel"],
+input[type="email"],
+input[type="search"],
+input[type="password"],
+select,
+textarea {
+  background: var(--surface2);
+  border-color: var(--border);
+  color: var(--light);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--gray);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(232,168,78,.5);
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   14. TOMBOL — refinement
+   ═══════════════════════════════════════════════════════════ */
+.hero-cta-primary {
+  background: var(--primary);
+  color: #1A1208;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--primary);
+}
+.hero-cta-primary:hover {
+  background: var(--primary-light);
+  border-color: var(--primary-light);
+}
+.hero-cta-secondary {
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: var(--radius-lg);
+  background: transparent;
+}
+.hero-cta-secondary:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Category filter buttons */
+.cat-btn {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--gray);
+}
+.cat-btn:hover,
+.cat-btn.active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-dim);
+}
+
+/* Tombol utama (checkout submit, dll) */
+.payment-submit,
+.btn-login {
+  background: var(--primary);
+  color: #1A1208;
+  border-radius: var(--radius-md);
+  border: none;
+}
+.payment-submit:hover,
+.btn-login:hover {
+  background: var(--primary-light);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   15. SEARCH BAR
+   ═══════════════════════════════════════════════════════════ */
+.search-wrap {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.search-wrap:focus-within {
+  border-color: rgba(232,168,78,.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   16. BOTTOM NAVIGATION MOBILE
+   ═══════════════════════════════════════════════════════════ */
+.mobile-bottom-nav {
+  background: rgba(22,20,18,.94);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   17. HELP MODAL
+   ═══════════════════════════════════════════════════════════ */
+.help-container {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   18. CHAT PAGE (buyer live chat — BUKAN chatbot AI)
+   ═══════════════════════════════════════════════════════════ */
+.chat-page-overlay,
+.buyer-chat-window {
+  background: var(--secondary);
+}
+.cp-topbar,
+.bcw-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.cp-bubble,
+.bcw-bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.cp-bubble.sent,
+.bcw-bubble.sent {
+  background: var(--primary-dim);
+  border-color: rgba(232,168,78,.2);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   19. INVOICE — DIKECUALIKAN (tetap terang)
+   #invoiceContent dan turunannya tidak disentuh.
+   invoice.css sudah handle semua warna terang.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════
+   20. ONGKIR AUTOCOMPLETE
+   ═══════════════════════════════════════════════════════════ */
+.autocomplete-list {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.autocomplete-list div {
+  color: var(--light);
+}
+.autocomplete-list div:hover {
+  background: var(--primary-dim);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   21. CHANNEL CHOICE MODAL
+   ═══════════════════════════════════════════════════════════ */
+.channel-choice-box {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+.channel-option-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.channel-option-btn:hover {
+  border-color: rgba(232,168,78,.35);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   22. HARD-CODED COLOR OVERRIDES (via selector targeting)
+   Hanya untuk: bg_hero_old dan gold_old yang masih terlihat.
+   ═══════════════════════════════════════════════════════════ */
+
+/* Sisa warna latar hero lama (nilai hardcode di bg-animation line 60) */
+/* Dihandle oleh override .bg-animation di atas */
+
+/* Tombol-tombol dengan gradient gold lama (#C9A84C + #b8892a) */
+/* Karena var(--primary) sudah dioverride, gradient linear yang
+   menggunakan var(--primary) + #b8892a akan otomatis ter-update
+   pada bagian var(--primary). Bagian #b8892a yang masih lama
+   tidak diubah — masih serasi dengan amber baru. */
+
+/* Sisa warna teks lama #F5F0E8 dan #0B1120 (hardcode di admin/chat)
+   sebenarnya sudah selaras; dibiarkan karena nilainya hampir sama
+   dengan --light dan --darker baru. */
