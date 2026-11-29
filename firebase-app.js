@@ -185,8 +185,33 @@ function calculateTotal() { return cartItems.reduce((s, i) => s + (i.price * i.q
 
 function updateCartBadge() {
   const count = cartItems.reduce((s, i) => s + i.quantity, 0);
-  const b = document.getElementById('cartBadge'); if (b) b.textContent = count;
-  const mb = document.getElementById('mbnCartBadge'); if (mb) mb.textContent = count;
+  const prevCount = window._lastCartCount || 0;
+  window._lastCartCount = count;
+
+  // Desktop badge
+  const b = document.getElementById('cartBadge');
+  if (b) {
+    const wasHidden = prevCount === 0 && count > 0;
+    b.textContent = count > 0 ? count : '';
+    b.dataset.count = count;
+    b.setAttribute('aria-label', count + ' item di keranjang');
+    if (count > prevCount && !wasHidden) {
+      b.classList.remove('bump');
+      void b.offsetWidth; // reflow to restart animation
+      b.classList.add('bump');
+      b.addEventListener('animationend', () => b.classList.remove('bump'), { once: true });
+    }
+  }
+
+  // Mobile badge
+  const mb = document.getElementById('mbnCartBadge');
+  if (mb) mb.textContent = count;
+
+  // Aria-label pada tombol
+  const triggerBtn = document.getElementById('cartTriggerBtn');
+  if (triggerBtn) {
+    triggerBtn.setAttribute('aria-label', `Buka keranjang, ${count} item`);
+  }
 }
 
 function renderCart() {
@@ -194,7 +219,7 @@ function renderCart() {
   const totalEl = document.getElementById('cartTotalValue');
   if (!container || !totalEl) return;
   if (cartItems.length === 0) {
-    container.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p class="cart-empty-text">Keranjang masih kosong</p></div>';
+    container.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon"><svg class="icon-cart" aria-hidden="true" focusable="false" width="40" height="40"><use href="#icon-cart"/></svg></div><p class="cart-empty-text">Keranjang masih kosong</p></div>';
     totalEl.textContent = 'Rp 0'; return;
   }
   container.innerHTML = cartItems.map((item, index) => {
@@ -773,7 +798,7 @@ window.renderProducts = function () {
         <p class="product-desc">${descPreview}${readMoreLink}</p>
         <div class="product-price-wrapper">
           <div class="product-price" id="productPrice-${p.id}" style="margin-bottom:0">${priceToShow}</div>
-          <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart('${p.id}')" title="Tambah ke Keranjang">🛒</button>
+          <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart('${p.id}')" title="Tambah ke Keranjang" aria-label="Tambah ke keranjang"><svg class="icon-cart" aria-hidden="true" focusable="false" width="18" height="18"><use href="#icon-cart"/></svg></button>
         </div>
         <button class="btn" onclick="event.stopPropagation(); buyDirectly('${p.id}')">Beli Sekarang</button>
       </div>

@@ -1649,3 +1649,134 @@ nav ul li a:hover {
     height: 36px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   TAHAP 1 — Ikon keranjang aluminium
+   ═══════════════════════════════════════════════════════════ */
+
+/* Variabel outline warna navy */
+:root {
+  --cart-outline: #1F3A68;
+}
+
+/* SVG icon-cart ukuran default */
+.icon-cart {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* ── Tombol navbar ─────────────────────────────────────────── */
+.cart-btn {
+  background: #1F3A68;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 14px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(31,58,104,.22);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  /* override Premium.css hover */
+  filter: none;
+}
+.cart-btn:hover {
+  background: #2a4f8f;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(31,58,104,.30);
+  filter: none;
+}
+.cart-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 4px rgba(31,58,104,.18);
+}
+.cart-btn:focus-visible {
+  outline: 2px solid #3E78B2;
+  outline-offset: 3px;
+}
+
+/* ── Badge ─────────────────────────────────────────────────── */
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #C4A674;    /* Champagne Gold */
+  color: #1F3A68;         /* Navy text */
+  border: 2px solid #FFFFFF;
+  border-radius: 999px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  /* Sembunyikan jika 0 */
+  transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1);
+}
+.cart-badge[data-count="0"],
+.cart-badge:empty {
+  display: none;
+}
+/* Animasi bump saat bertambah */
+@keyframes cart-badge-bump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  70%  { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.cart-badge.bump {
+  animation: cart-badge-bump 0.28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-badge.bump { animation: none; }
+}
+
+/* ── Bottom nav — ikon pada latar putih ────────────────────── */
+.mobile-bottom-nav .mbn-item .icon-cart {
+  --cart-outline: #1F3A68;
+}
+.mobile-bottom-nav .mbn-item:hover .icon-cart,
+.mobile-bottom-nav .mbn-item.active .icon-cart {
+  --cart-outline: #3E78B2;
+}
+
+/* ── Judul modal keranjang ─────────────────────────────────── */
+.cart-title .icon-cart {
+  vertical-align: middle;
+  margin-right: 4px;
+  --cart-outline: #1F3A68;
+}
+
+/* ── Empty state ───────────────────────────────────────────── */
+.cart-empty-icon .icon-cart {
+  --cart-outline: #7A93AE;
+  opacity: 0.6;
+}
+.cart-empty-icon {
+  font-size: inherit;
+}
+
+/* ── Tombol tambah keranjang (modal detail + kartu produk) ─── */
+.btn-add-cart,
+.btn-add-cart-wide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-add-cart .icon-cart,
+.btn-add-cart-wide .icon-cart {
+  --cart-outline: #FFFFFF;
+  flex-shrink: 0;
+}
