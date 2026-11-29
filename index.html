@@ -18,7 +18,7 @@
     />
     <meta name="theme-color" content="#050816" />
     <title>Sadewa Elektronik - The First Cidahu Center Electronics</title>
-    <!-- Favicon -->
+
     <link rel="icon" type="image/x-icon" href="./icon/favicon (3).ico" />
     <link
       rel="icon"
@@ -69,8 +69,6 @@
       href="./icon/favicon-512x512.png"
     />
     <link rel="apple-touch-icon" href="./icon/apple-touch-icon (1).png" />
-
-    <!-- Logo Schema (Google Search) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -89,888 +87,16 @@
     <meta name="robots" content="index, follow" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="Premium.css" />
-    <style>
-      /* ==== CSS Cek Ongkir (ongkir.js) ==== */
-      .ongkir-box {
-        position: relative;
-      }
-      .autocomplete-wrap {
-        position: relative;
-      }
-      .autocomplete-list {
-        display: none;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        z-index: 50;
-        max-height: 200px;
-        overflow-y: auto;
-        background: #fff;
-        border: 1px solid rgba(0, 212, 255, 0.3);
-        border-radius: 8px;
-        margin-top: 4px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-      }
-      .autocomplete-list div {
-        padding: 0.6rem 0.75rem;
-        cursor: pointer;
-        color: var(--dark);
-        font-size: 0.9rem;
-      }
-      .autocomplete-list div:hover {
-        background: rgba(0, 212, 255, 0.08);
-      }
-      #shipDestSearch,
-      #shipCourier {
-        width: 100%;
-        padding: 0.75rem;
-        border: 1px solid rgba(0, 212, 255, 0.3);
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.05);
-        color: var(--light);
-        font-family: inherit;
-      }
-      #shipDestSearch::placeholder {
-        color: var(--gray-light, #a9b4ca);
-        opacity: 0.7;
-      }
-      #shipCourier option {
-        background: var(--surface, #151f33);
-        color: var(--light);
-      }
-      .ongkir-option {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.65rem 0.75rem;
-        border: 1px solid rgba(0, 212, 255, 0.2);
-        border-radius: 8px;
-        margin-top: 0.5rem;
-        cursor: pointer;
-        font-size: 0.88rem;
-        color: var(--light);
-        transition:
-          border-color 0.15s,
-          background 0.15s;
-      }
-      .ongkir-option:hover {
-        border-color: var(--primary);
-      }
-      .ongkir-option.selected {
-        border-color: var(--primary);
-        background: rgba(0, 212, 255, 0.08);
-      }
-      .ongkir-price {
-        font-weight: 700;
-        color: var(--primary);
-      }
-      .ongkir-error {
-        color: #e53935;
-        font-size: 0.85rem;
-        margin-top: 0.5rem;
-      }
-      .ongkir-loading {
-        color: var(--gray-light, #a9b4ca);
-        opacity: 0.9;
-        font-size: 0.85rem;
-        margin-top: 0.5rem;
-      }
-
-      /* ==== Mobile fit patch (360px–430px) — additive only, tidak mengubah tampilan desktop ==== */
-      @media (max-width: 430px) {
-        /* Judul modal keranjang & checkout: cegah mepet dengan tombol close di layar sempit */
-        .cart-title,
-        .payment-title {
-          font-size: clamp(1.15rem, 5.5vw, 1.8rem);
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .cart-header,
-        .payment-header {
-          gap: 0.75rem;
-        }
-      }
-
-      /* ==== Toast notifikasi keranjang (#toastNotif) — gaya selaras dengan .cp-toast yang sudah ada ==== */
-      .toast-notification {
-        position: fixed;
-        top: 80px;
-        left: 50%;
-        transform: translateX(-50%) translateY(-20px);
-        max-width: min(92vw, 420px);
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: #fff;
-        padding: 0.65rem 1.25rem;
-        border-radius: 22px;
-        font-size: 0.85rem;
-        font-weight: 700;
-        text-align: center;
-        line-height: 1.4;
-        white-space: normal;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-        z-index: 9999;
-        opacity: 0;
-        pointer-events: none;
-        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      .toast-notification.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
-      .toast-notification.toast-notification--error {
-        background: linear-gradient(135deg, #ef4444, #dc2626);
-      }
-      @media (max-width: 430px) {
-        .toast-notification {
-          top: auto;
-          bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-          font-size: 0.8rem;
-          padding: 0.6rem 1rem;
-        }
-      }
-
-      /* ==== Search bar: tombol clear (x) dirapikan — center pas & hanya tampil saat ada teks ==== */
-      .search-clear {
-        display: none;
-        align-items: center;
-        justify-content: center;
-        font-size: 1rem;
-        line-height: 1;
-        flex-shrink: 0;
-        padding: 0;
-      }
-      .search-clear.visible {
-        display: flex;
-      }
-
-      /* ==== Placeholder "detail pembayaran terkunci" (rekening/QRIS) ====
-         Ditampilkan sebelum tombol "Konfirmasi Pembayaran" ditekan;
-         dipakai oleh #bankDetailPlaceholder & #qrisDetailPlaceholder,
-         digantikan oleh #bankDetailBox / #qrisDetailBox lewat revealPaymentDetails()
-         di firebase-app.js. ==== */
-      .payment-detail-placeholder {
-        text-align: center;
-        padding: 2rem 1.25rem;
-        margin-top: 1rem;
-        background: rgba(0, 212, 255, 0.05);
-        border: 1.5px dashed rgba(0, 212, 255, 0.3);
-        border-radius: 14px;
-      }
-      .payment-detail-placeholder-icon {
-        font-size: 2rem;
-        margin-bottom: 0.75rem;
-        opacity: 0.85;
-      }
-      .payment-detail-placeholder-text {
-        color: var(--gray, #a9b4ca);
-        font-size: 0.9rem;
-        line-height: 1.6;
-        max-width: 320px;
-        margin: 0 auto;
-      }
-      .payment-detail-placeholder-text strong {
-        color: var(--primary);
-      }
-
-      /* ==== Tombol Login Google: dibuat bulat penuh (pill), menyesuaikan header ==== */
-      #btnLoginGoogle {
-        border-radius: 999px !important;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        overflow: hidden;
-        max-width: 220px;
-        cursor: pointer;
-      }
-      /* Saat sudah login: label jadi alamat gmail, dibatasi lebar + ellipsis
-         supaya tidak merusak layout header pada email yang panjang. */
-      #btnLoginGoogle.logged-in {
-        cursor: default;
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: var(--light, #f4f6fb) !important;
-      }
-      #btnLoginGoogle.logged-in #btnLoginGoogleLabel {
-        color: var(--light, #f4f6fb) !important;
-        font-weight: 600;
-      }
-      #btnLoginGoogleLabel {
-        max-width: 150px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      #btnLoginGoogle .google-icon {
-        flex-shrink: 0;
-        display: block;
-      }
-      #btnLogoutGoogle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.75rem;
-      }
-      @media (max-width: 430px) {
-        #btnLoginGoogle.logged-in {
-          max-width: 130px;
-        }
-        #btnLoginGoogleLabel {
-          max-width: 80px;
-        }
-      }
-
-      /* ==== Logo brand (ganti ikon petir ⚡ dengan logo resmi) ==== */
-      .nav-logo {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .nav-logo-img {
-        height: 120px;
-        width: 120px;
-        object-fit: contain;
-        border-radius: 50%;
-        flex-shrink: 0;
-      }
-      .footer-logo {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.6rem;
-      }
-      .footer-logo-img {
-        height: 96px;
-        width: 96px;
-        object-fit: contain;
-        border-radius: 50%;
-        flex-shrink: 0;
-      }
-      /* ==== Logo lebih kecil di HP (Android/iPhone) dibanding tampilan browser desktop ==== */
-      @media (max-width: 430px) {
-        .nav-logo-img {
-          height: 64px;
-          width: 64px;
-        }
-        .footer-logo-img {
-          height: 72px;
-          width: 72px;
-        }
-      }
-      /* ==== Task 3M-FIX 1: sembunyikan teks brand "SADEWA" di layar ≤360px ====
-         Teks ini adalah text node polos di dalam .nav-logo (tanpa span/class
-         sendiri), jadi disembunyikan lewat font-size:0 pada .nav-logo — cara
-         ini TIDAK mempengaruhi .nav-logo-img karena ukuran img memakai satuan
-         px eksplisit (bukan em/rem), dan TIDAK memerlukan perubahan HTML. */
-      @media (max-width: 360px) {
-        .nav-logo {
-          font-size: 0;
-        }
-      }
-      /* ==== Invoice Modal (cetak/simpan PDF) ==== */
-      .invoice-container {
-        max-width: 700px;
-        background: linear-gradient(
-          160deg,
-          rgba(21, 31, 51, 0.98),
-          rgba(11, 17, 32, 0.98)
-        );
-        border: 1px solid var(--border, rgba(201, 168, 76, 0.25));
-        box-shadow:
-          var(--shadow-elevate, 0 20px 60px rgba(0, 0, 0, 0.55)),
-          0 0 40px rgba(201, 168, 76, 0.08);
-      }
-      #invoiceContent {
-        background: #fdfcfa;
-        color: #1a1a1a;
-        border-radius: 14px;
-        padding: 2rem 1.85rem;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
-        position: relative;
-        overflow: hidden;
-      }
-      #invoiceContent::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: linear-gradient(
-          90deg,
-          var(--primary, #c9a84c),
-          var(--primary-light, #e8c97a) 50%,
-          var(--primary, #c9a84c)
-        );
-      }
-      .inv-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 1rem;
-        padding-bottom: 1.1rem;
-        margin-bottom: 1.4rem;
-        border-bottom: 1px solid #ece6d8;
-        position: relative;
-        flex-wrap: wrap;
-      }
-      .inv-brand {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-      }
-      .inv-logo {
-        width: 50px;
-        height: 50px;
-        object-fit: contain;
-        border-radius: 50%;
-        border: 2px solid var(--primary-dim, rgba(201, 168, 76, 0.3));
-        padding: 2px;
-        background: #fff;
-      }
-      .inv-brand-name {
-        font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
-        font-weight: 700;
-        font-size: 1.35rem;
-        color: #14151a;
-        letter-spacing: 0.3px;
-      }
-      .inv-brand-sub {
-        font-size: 0.76rem;
-        color: #888;
-        margin-top: 0.1rem;
-      }
-      .inv-meta {
-        text-align: right;
-        font-size: 0.85rem;
-        color: #444;
-        line-height: 1.7;
-      }
-      .inv-title {
-        font-weight: 900;
-        font-size: 1.5rem;
-        letter-spacing: 3px;
-        background: linear-gradient(
-          135deg,
-          var(--primary, #c9a84c),
-          var(--primary-light, #e8c97a)
-        );
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin-bottom: 0.3rem;
-      }
-      .inv-status-line {
-        margin-top: 0.3rem;
-        display: inline-block;
-        padding: 0.2rem 0.65rem;
-        border-radius: 20px;
-        background: rgba(201, 168, 76, 0.12);
-        border: 1px solid rgba(201, 168, 76, 0.35);
-        font-weight: 700;
-        font-size: 0.78rem;
-        color: #8a6d1f;
-      }
-      .inv-parties {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-        margin-bottom: 1.6rem;
-        font-size: 0.85rem;
-        color: #333;
-        line-height: 1.65;
-        background: #f7f4ee;
-        border: 1px solid #ece6d8;
-        border-radius: 10px;
-        padding: 1.1rem 1.2rem;
-      }
-      .inv-label {
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        font-size: 0.68rem;
-        font-weight: 800;
-        color: #a58f4a;
-        margin-bottom: 0.35rem;
-      }
-      .inv-buyer-name {
-        font-weight: 700;
-        color: #111;
-      }
-      .inv-pay-icon {
-        height: 22px;
-        width: auto;
-        vertical-align: middle;
-        margin-right: 6px;
-        display: inline-block;
-        object-fit: contain;
-      }
-      .inv-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.85rem;
-        margin-bottom: 1.25rem;
-      }
-      .inv-table th {
-        text-align: left;
-        padding: 0.7rem 0.5rem;
-        border-bottom: 2px solid var(--primary, #c9a84c);
-        color: #8a7a4d;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      .inv-table td {
-        padding: 0.7rem 0.5rem;
-        border-bottom: 1px solid #eee;
-        color: #222;
-      }
-      .inv-table tbody tr:nth-child(even) td {
-        background: #faf8f3;
-      }
-      .inv-variant {
-        color: #888;
-        font-size: 0.8rem;
-      }
-      .inv-center {
-        text-align: center;
-      }
-      .inv-right {
-        text-align: right;
-      }
-      .inv-totals {
-        max-width: 320px;
-        margin-left: auto;
-        font-size: 0.9rem;
-      }
-      .inv-total-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 0.4rem 0;
-        color: #555;
-      }
-      .inv-grand-total {
-        border-top: 2px solid var(--primary, #c9a84c);
-        margin-top: 0.5rem;
-        padding-top: 0.7rem;
-        font-weight: 900;
-        font-size: 1.2rem;
-        color: #14151a;
-      }
-      .inv-footer {
-        text-align: center;
-        margin-top: 1.6rem;
-        padding-top: 1.1rem;
-        border-top: 1px dashed #ddd;
-        font-size: 0.85rem;
-        color: #888;
-      }
-      .invoice-actions {
-        display: flex;
-        gap: 0.75rem;
-      }
-      .invoice-actions .btn-add-cart-wide,
-      .invoice-actions .cart-clear-btn {
-        flex: 1;
-        width: auto;
-      }
-      @media (max-width: 560px) {
-        .inv-parties {
-          grid-template-columns: 1fr;
-          gap: 1rem;
-        }
-        .inv-header {
-          flex-direction: column;
-        }
-        .inv-meta {
-          text-align: left;
-        }
-        #invoiceContent {
-          padding: 1.5rem 1.1rem;
-        }
-      }
-
-      /* ==== Cetak Invoice: sembunyikan semua elemen lain saat print ==== */
-      @media print {
-        body * {
-          visibility: hidden;
-        }
-        #invoiceContent,
-        #invoiceContent * {
-          visibility: visible;
-        }
-        #invoiceContent {
-          position: absolute;
-          left: 0;
-          top: 0;
-          width: 100%;
-          margin: 0;
-          padding: 0;
-        }
-        .no-print {
-          display: none !important;
-        }
-      }
-
-      /* ==== Admin: Pesanan & Invoice ==== */
-      .admin-orders-card {
-        margin-top: 1.5rem;
-      }
-      .admin-order-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-      }
-      .admin-order-item {
-        background: rgba(10, 14, 39, 0.5);
-        border: 1px solid var(--border-soft);
-        border-radius: 12px;
-        padding: 1rem 1.25rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        flex-wrap: wrap;
-        transition: all 0.25s;
-      }
-      .admin-order-item:hover {
-        border-color: var(--border);
-        background: rgba(10, 14, 39, 0.8);
-      }
-      /* Order baru yang belum diverifikasi admin — dibuat menonjol supaya
-         tidak tercampur/ketlisut di antara order yang sudah jelas asli. */
-      .admin-order-item.is-pending-review {
-        border-color: rgba(245, 158, 11, 0.6);
-        background: rgba(245, 158, 11, 0.08);
-        box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.15);
-      }
-      .admin-order-item.is-pending-review:hover {
-        border-color: rgba(245, 158, 11, 0.9);
-        background: rgba(245, 158, 11, 0.13);
-      }
-      .admin-order-pending-badge {
-        display: inline-block;
-        font-size: 0.68rem;
-        font-weight: 800;
-        color: #f59e0b;
-        background: rgba(245, 158, 11, 0.15);
-        border: 1px solid rgba(245, 158, 11, 0.4);
-        border-radius: 6px;
-        padding: 1px 7px;
-        margin-left: 6px;
-        vertical-align: middle;
-      }
-      .admin-order-main {
-        flex: 1;
-        min-width: 220px;
-      }
-      .admin-order-top {
-        display: flex;
-        justify-content: space-between;
-        gap: 0.75rem;
-        margin-bottom: 0.3rem;
-      }
-      .admin-order-inv {
-        font-weight: 800;
-        color: var(--primary);
-        font-size: 0.88rem;
-      }
-      .admin-order-date {
-        font-size: 0.75rem;
-        color: var(--gray);
-      }
-      .admin-order-buyer {
-        font-size: 0.85rem;
-        color: var(--light);
-        font-weight: 600;
-        margin-bottom: 0.2rem;
-      }
-      .admin-order-items {
-        font-size: 0.78rem;
-        color: var(--gray);
-      }
-      .admin-order-side {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        flex-wrap: wrap;
-      }
-      .admin-order-total {
-        font-weight: 800;
-        color: var(--light);
-        font-size: 0.95rem;
-        min-width: 90px;
-        text-align: right;
-      }
-      .admin-order-status-select {
-        padding: 0.45rem 0.6rem;
-        background: rgba(10, 14, 39, 0.7);
-        border: 1px solid rgba(0, 212, 255, 0.2);
-        border-radius: 8px;
-        color: var(--light);
-        font-size: 0.78rem;
-        outline: none;
-      }
-    </style>
+    <link rel="stylesheet" href="ongkir.css" />
+    <link rel="stylesheet" href="checkout.css" />
+    <link rel="stylesheet" href="toast.css" />
+    <link rel="stylesheet" href="auth.css" />
+    <link rel="stylesheet" href="invoice.css" />
+    <link rel="stylesheet" href="admin.css" />
   </head>
 
   <body>
     <div class="bg-animation"></div>
-    <div class="welcome-overlay" id="welcomeOverlay">
-      <div class="welcome-modal">
-        <div class="welcome-hero">
-          <div class="welcome-badge">⚡ Selamat Datang</div>
-          <h1 class="welcome-hero-title">SADEWA ELEKTRONIK</h1>
-          <p class="welcome-hero-sub">
-            Panduan singkat sebelum mulai · Baca sebentar, transaksi jadi lebih
-            mudah!
-          </p>
-        </div>
-        <div class="welcome-tabs" id="welcomeTabs">
-          <button class="welcome-tab active" onclick="switchWelcomeTab(0)">
-            <span class="welcome-tab-icon">🛒</span>Cara Beli
-          </button>
-          <button class="welcome-tab" onclick="switchWelcomeTab(1)">
-            <span class="welcome-tab-icon">💳</span>Cara Bayar
-          </button>
-          <button class="welcome-tab" onclick="switchWelcomeTab(2)">
-            <span class="welcome-tab-icon">🔍</span>Cari Produk
-          </button>
-          <button class="welcome-tab" onclick="switchWelcomeTab(3)">
-            <span class="welcome-tab-icon">💡</span>Tips &amp; Info
-          </button>
-        </div>
-        <div class="welcome-body">
-          <div class="welcome-panel active" id="wPanel0">
-            <div class="w-panel-heading">🛒 Cara Berbelanja</div>
-            <div class="w-steps">
-              <div class="w-step">
-                <div class="w-step-num">1</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Pilih Produk</div>
-                  <div class="w-step-desc">
-                    Scroll ke bawah untuk melihat semua produk. Gunakan filter
-                    kategori atau search bar untuk mencari barang tertentu.
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">2</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Pilih Varian (jika ada)</div>
-                  <div class="w-step-desc">
-                    Beberapa produk memiliki varian seperti watt lampu, ukuran
-                    kabel, atau jumlah gang saklar. Pilih varian yang sesuai
-                    sebelum melanjutkan.
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">3</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">
-                    Beli Langsung atau Tambah Keranjang
-                  </div>
-                  <div class="w-step-desc">
-                    Klik
-                    <strong style="color: var(--primary)">Beli Sekarang</strong>
-                    untuk langsung ke pembayaran, atau klik ikon
-                    <strong style="color: var(--primary)">🛒</strong>
-                    di samping harga jika ingin menambahkan beberapa produk
-                    sekaligus ke keranjang.
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">4</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Keranjang Belanja</div>
-                  <div class="w-step-desc">
-                    Klik ikon 🛒 di pojok kanan atas. Atur jumlah dengan tombol
-                    + / −, lalu klik
-                    <strong style="color: var(--primary)"
-                      >Lanjut ke Pembayaran</strong
-                    >.
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">5</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Selesaikan Pembayaran</div>
-                  <div class="w-step-desc">
-                    Pilih metode pembayaran, lengkapi data, lalu klik
-                    <strong style="color: #10b981">Konfirmasi Pembayaran</strong
-                    >. Detail pesanan otomatis terkirim ke WhatsApp kami!
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="welcome-panel" id="wPanel1">
-            <div class="w-panel-heading">💳 Metode Pembayaran</div>
-            <div class="w-payment-cards">
-              <div class="w-pay-card">
-                <div class="w-pay-title">🏦 Transfer Bank BRI</div>
-                <ul class="w-pay-list">
-                  <li>Transfer sesuai total bayar</li>
-                  <li>Upload bukti transfer</li>
-                </ul>
-              </div>
-              <div class="w-pay-card">
-                <div class="w-pay-title">📱 QRIS</div>
-                <ul class="w-pay-list">
-                  <li>Scan menggunakan e-wallet atau m-banking apa saja</li>
-                  <li>Konfirmasi via WhatsApp</li>
-                </ul>
-              </div>
-            </div>
-            <div class="w-warn-box">
-              <div class="w-warn-box-title">💡 Penting!</div>
-              <p>
-                Setelah konfirmasi, detail pesanan otomatis terkirim ke WhatsApp
-                kami. Simpan bukti pembayaran!
-              </p>
-            </div>
-          </div>
-          <div class="welcome-panel" id="wPanel2">
-            <div class="w-panel-heading">🔍 Menemukan Produk</div>
-            <div class="w-steps">
-              <div class="w-step">
-                <div class="w-step-num">🔎</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Gunakan Search Bar</div>
-                  <div class="w-step-desc">
-                    Ketik nama produk di kotak pencarian (contoh: "Lampu 10
-                    Watt" atau "Kipas Angin").
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">🏷️</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">Filter Kategori</div>
-                  <div class="w-step-desc">
-                    Klik tombol kategori untuk menyaring produk berdasarkan
-                    jenis.
-                  </div>
-                </div>
-              </div>
-              <div class="w-step">
-                <div class="w-step-num">🤖</div>
-                <div class="w-step-body">
-                  <div class="w-step-title">AI Assistant</div>
-                  <div class="w-step-desc">
-                    Tanya AI di bagian "Smart AI Shopping Assistant" untuk
-                    rekomendasi terbaik!
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="w-divider"></div>
-            <div class="w-info-box">
-              <div class="w-info-box-title">📍 Lokasi &amp; Jam Buka</div>
-              <p>
-                Bojong-pari, West Java, Indonesia<br />Senin – Minggu:
-                <strong style="color: var(--light)">08:00 – 20:00</strong
-                ><br />WhatsApp:
-                <strong style="color: var(--primary)">+62 858-7218-9172</strong>
-              </p>
-            </div>
-          </div>
-          <div class="welcome-panel" id="wPanel3">
-            <div class="w-panel-heading">💡 Tips Belanja Efektif</div>
-            <div class="w-tips-grid">
-              <div class="w-tip">
-                <div class="w-tip-icon">✅</div>
-                <div class="w-tip-title">Pilih Varian Dulu</div>
-                <div class="w-tip-desc">
-                  Pastikan memilih varian yang benar sebelum klik Beli atau
-                  tambah ke keranjang.
-                </div>
-              </div>
-              <div class="w-tip">
-                <div class="w-tip-icon">🛍️</div>
-                <div class="w-tip-title">Beli Banyak? Pakai Keranjang</div>
-                <div class="w-tip-desc">
-                  Tambahkan beberapa produk lalu checkout sekaligus.
-                </div>
-              </div>
-              <div class="w-tip">
-                <div class="w-tip-icon">📸</div>
-                <div class="w-tip-title">Simpan Bukti Bayar</div>
-                <div class="w-tip-desc">
-                  Screenshot bukti pembayaran sebelum menutup halaman.
-                </div>
-              </div>
-              <div class="w-tip">
-                <div class="w-tip-icon">🤖</div>
-                <div class="w-tip-title">Tanya AI Dulu</div>
-                <div class="w-tip-desc">
-                  Ragu pilih produk? Tanya AI Assistant untuk rekomendasi
-                  terbaik.
-                </div>
-              </div>
-              <div class="w-tip">
-                <div class="w-tip-icon">📞</div>
-                <div class="w-tip-title">Ada Masalah? Chat Kami</div>
-                <div class="w-tip-desc">
-                  Hubungi kami via WhatsApp kapan saja.
-                </div>
-              </div>
-              <div class="w-tip">
-                <div class="w-tip-icon">🔖</div>
-                <div class="w-tip-title">Bookmark Halaman Ini</div>
-                <div class="w-tip-desc">
-                  Bookmark website ini untuk kebutuhan elektronik berikutnya!
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="welcome-footer">
-          <label class="welcome-skip-label" for="skipNextTime"
-            ><input type="checkbox" id="skipNextTime" /> Jangan tampilkan
-            lagi</label
-          >
-          <div class="welcome-nav">
-            <div class="welcome-dots" id="welcomeDots">
-              <div
-                class="welcome-dot active"
-                onclick="switchWelcomeTab(0)"
-              ></div>
-              <div class="welcome-dot" onclick="switchWelcomeTab(1)"></div>
-              <div class="welcome-dot" onclick="switchWelcomeTab(2)"></div>
-              <div class="welcome-dot" onclick="switchWelcomeTab(3)"></div>
-            </div>
-            <button
-              class="welcome-prev-btn"
-              id="welcomePrevBtn"
-              onclick="prevWelcomeTab()"
-              style="display: none"
-            >
-              ← Kembali
-            </button>
-            <button
-              class="welcome-next-btn"
-              id="welcomeNextBtn"
-              onclick="nextWelcomeTab()"
-            >
-              Selanjutnya →
-            </button>
-            <button
-              class="welcome-start-btn"
-              id="welcomeStartBtn"
-              onclick="closeWelcome()"
-            >
-              ✅ Mulai Belanja!
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
     <div id="loginModal" class="modal">
       <div class="modal-content">
         <h2 class="modal-title">🔐 Admin Login</h2>
@@ -1118,9 +244,7 @@
                   <button
                     class="hero-promo-cta"
                     onclick="
-                      document
-                        .getElementById('contact')
-                        .scrollIntoView({ behavior: 'smooth' })
+                      scrollToContact()
                     "
                   >
                     📍 Lokasi Kami
@@ -1153,12 +277,16 @@
           Scroll
         </div>
       </section>
-      <nav>
+      <nav aria-label="Navigasi utama">
         <div class="nav-container">
           <a href="#home" class="nav-logo">
-            <img src="./logo-sadewa.png" class="nav-logo-img" /> SADEWA
+            <img
+              src="./icon/logo-sadewa.png"
+              class="nav-logo-img"
+              alt="Sadewa Elektronik"
+            />
+            SADEWA
           </a>
-          <ul></ul>
           <div class="nav-right">
             <div class="search-wrap">
               <span class="search-icon">🔎</span>
@@ -1267,23 +395,6 @@
               >
             </div>
             <div class="contact-card">
-              <div class="contact-icon">📧</div>
-              <h3 class="contact-title">Email</h3>
-              <p class="contact-info">
-                <a
-                  href="/cdn-cgi/l/email-protection"
-                  class="__cf_email__"
-                  data-cfemail="740715101103151118111f00061b1a1d1f45341319151d185a171b19"
-                  >[email&#160;protected]</a
-                >
-              </p>
-              <a
-                href="/cdn-cgi/l/email-protection#e7948683829086828b828c939588898e8cd6a7808a868e8bc984888a"
-                class="contact-link"
-                >Kirim Email</a
-              >
-            </div>
-            <div class="contact-card">
               <div class="contact-icon">📍</div>
               <h3 class="contact-title">Lokasi</h3>
               <p class="contact-info">Bojong-pari, West Java, Indonesia</p>
@@ -1310,24 +421,17 @@
 
           <div class="kategori-list">
             <a
-              href=" https://www.instagram.com/sadewaelektronik/"
+              href="https://id.shp.ee/HjaEBHML"
               target="_blank"
               rel="noopener"
               class="kategori-card"
             >
               <div class="kategori-icon">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="28"
-                  height="28"
-                  fill="#EE4D2D"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-label="Shopee"
-                >
-                  <path
-                    d="M12 2.25c1.978 0 3.643 1.502 3.947 3.454h1.6a.75.75 0 0 1 .748.696l.86 12.02A2.25 2.25 0 0 1 16.91 20.7H7.09a2.25 2.25 0 0 1-2.245-2.28l.86-12.02a.75.75 0 0 1 .748-.696h1.6C8.357 3.752 10.022 2.25 12 2.25Zm0 1.5c-1.146 0-2.108.822-2.418 1.954h4.836A2.503 2.503 0 0 0 12 3.75Zm2.62 8.24a.75.75 0 0 0-1.06-1.06L11 13.49l-.94-.94a.75.75 0 1 0-1.06 1.06l1.47 1.47c.293.293.767.293 1.06 0l3.09-3.09Z"
-                  />
-                </svg>
+                <img
+                  src="./icon/shopee Emblem.png"
+                  alt="Shopee"
+                  style="width: 38px; height: 38px; object-fit: contain"
+                />
               </div>
               <div class="kategori-text">
                 <div class="title">Shopee</div>
@@ -1396,7 +500,7 @@
       <footer id="about">
         <h3 class="logo footer-logo" style="margin-bottom: 0.75rem">
           <img
-            src="./logo-sadewa.png"
+            src="./icon/logo-sadewa.png"
             alt="Sadewa Elektronik"
             class="footer-logo-img"
           />
@@ -1590,13 +694,7 @@
                 </button>
                 <button
                   type="button"
-                  class="admin-btn-secondary"
-                  style="
-                    width: 100%;
-                    margin-top: 0.3rem;
-                    color: #ef4444;
-                    border-color: rgba(239, 68, 68, 0.3);
-                  "
+                  class="admin-btn-secondary btn-clear-video"
                   onclick="clearMainVideo()"
                   id="clearVideoBtn"
                   style="display: none"
@@ -1795,6 +893,7 @@
       </div>
       <div class="admin-notif" id="adminNotif"></div>
     </div>
+
     <div class="help-btn" onclick="toggleHelpModal()" title="Panduan">❓</div>
     <div id="helpModal" class="help-modal">
       <div class="help-container">
@@ -1813,21 +912,21 @@
           <h3>🔍 Cara Mencari Produk</h3>
           <ol class="help-steps">
             <li class="help-step">
-              <span class="help-step-number">1</span
-              ><span class="help-step-text"
+              <span class="help-step-number">1</span>
+              <span class="help-step-text"
                 ><strong>Search Bar:</strong> Ketik nama produk di kotak
                 pencarian</span
               >
             </li>
             <li class="help-step">
-              <span class="help-step-number">2</span
-              ><span class="help-step-text"
+              <span class="help-step-number">2</span>
+              <span class="help-step-text"
                 ><strong>Filter Kategori:</strong> Klik tombol kategori</span
               >
             </li>
             <li class="help-step">
-              <span class="help-step-number">3</span
-              ><span class="help-step-text"
+              <span class="help-step-number">3</span>
+              <span class="help-step-text"
                 ><strong>Detail Produk:</strong> Klik produk untuk melihat foto,
                 deskripsi, dan varian secara lengkap</span
               >
@@ -1986,18 +1085,9 @@
             <label>Alamat Lengkap (Nama Jalan, Gedung, No. Rumah) *</label>
             <textarea
               id="shipAddress"
+              class="ship-address-textarea"
               placeholder="Masukkan alamat lengkap..."
               rows="3"
-              style="
-                width: 100%;
-                padding: 0.75rem;
-                border: 1px solid rgba(0, 212, 255, 0.3);
-                border-radius: 8px;
-                background: rgba(255, 255, 255, 0.05);
-                color: var(--dark);
-                font-family: inherit;
-                resize: vertical;
-              "
               required
             ></textarea>
           </div>
@@ -2346,34 +1436,14 @@
                     <!-- QRIS QR CODE - object-fit:contain agar tidak blur/terpotong -->
                     <div
                       id="qrisCodeBox"
-                      style="
-                        width: min(300px, calc(100vw - 100px));
-                        height: min(300px, calc(100vw - 100px));
-                        border-radius: 14px;
-                        margin: 0 auto;
-                        border: 4px solid #e4002b;
-                        box-shadow:
-                          0 0 25px rgba(228, 0, 43, 0.4),
-                          0 4px 16px rgba(0, 0, 0, 0.3);
-                        background: #fff;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                      "
+                      class="qris-code-box"
                     >
                       <!-- Menggunakan gambar QRIS toko Sadewa Elektronik asli -->
                       <img
                         id="qrisImage"
                         src="/qris-sadewa.jpeg"
                         alt="QRIS Sadewa Elektronik Cidahu"
-                        style="
-                          width: 100%;
-                          height: 100%;
-                          object-fit: contain;
-                          image-rendering: pixelated;
-                          display: block;
-                          border-radius: 8px;
-                        "
+                        class="qris-image"
                         loading="lazy"
                       />
                     </div>
@@ -2602,8 +1672,6 @@
                 />
               </div>
             </div>
-            <!-- End of STEP 2 -->
-
             <div id="paymentActionContainer" style="display: none">
               <div class="security-note">
                 <span>🔒</span><span>Transaksi Anda aman dan terenkripsi.</span>
@@ -2618,6 +1686,7 @@
             </div>
           </div>
         </div>
+        <!-- End of STEP 2 -->
       </div>
     </div>
 
@@ -2681,7 +1750,7 @@
   ========================================= -->
     <div id="toastNotif" class="toast-notification"></div>
 
-    <!-- ⛔ DINONAKTIFKAN: Floating Chat Button custom (diganti Tawk.to widget) -->
+    <!-- ⛔ DINONAKTIFKAN: Floating Chat Button custom -->
     <!-- Kalau mau balik pakai chat custom lagi, un-comment blok ini -->
     <!--
       <button class="chat-bubble-btn" id="chatBubbleBtn" onclick="toggleBuyerChat()" title="Chat dengan Penjual"
@@ -2738,7 +1807,7 @@
         </button>
         <div class="cp-seller-avatar">
           <img
-            src="./logo-sadewa.png"
+            src="./icon/logo-sadewa.png"
             alt="Sadewa"
             style="
               width: 100%;
@@ -2822,20 +1891,6 @@
     <script src="Script.js" defer></script>
     <script src="ongkir.js" defer></script>
 
-    <!--Start of Tawk.to Script-->
-    <script type="text/javascript">
-      var Tawk_API = Tawk_API || {},
-        Tawk_LoadStart = new Date();
-      (function () {
-        var s1 = document.createElement("script"),
-          s0 = document.getElementsByTagName("script")[0];
-        s1.async = true;
-        s1.src = "https://embed.tawk.to/6a926b04120e0034480d22ac/1k15v42qm";
-        s1.charset = "UTF-8";
-        s1.setAttribute("crossorigin", "*");
-        s0.parentNode.insertBefore(s1, s0);
-      })();
-    </script>
-    <!--End of Tawk.to Script-->
+
   </body>
 </html>

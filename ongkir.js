@@ -1,8 +1,3 @@
-// ============================================================
-// ongkir.js — Sadewa Elektronik
-// Fitur Cek Ongkir via Cloud Function proxy (RajaOngkir/Komerce)
-// ============================================================
-
 (function () {
   'use strict';
 

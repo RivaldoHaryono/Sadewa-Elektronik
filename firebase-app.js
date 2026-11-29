@@ -1,7 +1,3 @@
-// firebase-app.js — Sadewa Elektronik
-// Firebase + semua logic utama (cart, payment, produk, admin)
-// ============================================================
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import {
   getFirestore, collection, onSnapshot, query, orderBy,
@@ -13,7 +9,6 @@ import {
   GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// ── Firebase Init ──
 const firebaseConfig = {
   apiKey: "AIzaSyDu21X_Cr7RoTMUnMS9oZCAVOS15D3ssyI",
   authDomain: "sadewa-2.firebaseapp.com",
@@ -26,12 +21,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-// ── Google Login ──
 const googleProvider = new GoogleAuthProvider();
-// Selalu tampilkan daftar pilihan akun Google (account chooser), bukan
-// langsung masuk pakai akun terakhir yang tersimpan di browser. Penting
-// karena banyak orang punya lebih dari satu akun Gmail (pribadi/kerja/dll)
-// dan perlu bisa memilih akun yang mana yang dipakai belanja.
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 window.loginWithGoogle = async function () {
@@ -43,7 +33,6 @@ window.loginWithGoogle = async function () {
     }
   } catch (err) {
     console.error("Login gagal:", err);
-    // popup-closed-by-user / cancelled: jangan tampilkan sebagai error mengganggu
     if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
       if (typeof window.showBuyerToast === 'function') {
         window.showBuyerToast('❌ Login Google gagal, silakan coba lagi', true);
@@ -52,10 +41,6 @@ window.loginWithGoogle = async function () {
   }
 };
 
-// ── Logout Google (buyer) ──
-// Hanya sign-out dari Firebase Auth. Tidak menghapus keranjang/localStorage
-// pembeli (cartItems, alamat tersimpan) supaya belanjaan tidak hilang saat
-// user cuma ingin ganti akun / menjaga privasi di perangkat bersama.
 window.logoutGoogle = async function () {
   try {
     await signOut(auth);
@@ -67,8 +52,6 @@ window.logoutGoogle = async function () {
   }
 };
 
-// ── UI: tombol Login <-> alamat Gmail + tombol Logout ──
-// Dipanggil setiap kali status auth berubah (lihat onAuthStateChanged di bawah).
 function updateBuyerAuthUI(user) {
   const btn = document.getElementById('btnLoginGoogle');
   const label = document.getElementById('btnLoginGoogleLabel');
@@ -93,8 +76,6 @@ function updateBuyerAuthUI(user) {
   }
 }
 
-// Wajib login Google sebelum transaksi. Dipanggil di titik masuk checkout
-// (openPaymentModal & buyDirectly). Mengembalikan true kalau boleh lanjut.
 function requireBuyerLogin() {
   const isGoogleBuyer = !!(currentUser && currentUser.providerData &&
     currentUser.providerData.some(p => p.providerId === 'google.com'));
@@ -119,7 +100,6 @@ try {
   }
 }
 
-// ── State ──
 let products = [];
 let lastSearchQuery = '';
 let activeCategory = 'all';
@@ -132,25 +112,11 @@ let mainImageBase64 = '';
 let mainVideoBase64 = '';
 let variantCounter = 0;
 
-// [PATCH KEAMANAN] Kredensial admin hardcoded (ADMIN_USER/ADMIN_PASS) DIHAPUS.
-// Alasan: file .js ini dikirim ke browser SIAPA SAJA yang membuka situs — artinya
-// username & password admin sebelumnya bisa dibaca langsung lewat "View Source",
-// tanpa perlu hacking sama sekali. Login admin sekarang WAJIB lewat Firebase
-// Authentication (signInWithEmailAndPassword). Buat akun admin di Firebase Console
-// > Authentication > Add user, dengan email format: <username>@sadewa-admin.local
-
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
-  // Catatan: auth instance ini dipakai bareng oleh login Google (pembeli) dan
-  // login email/password (admin, lihat handleLogin()). updateBuyerAuthUI akan
-  // otomatis mendeteksi apakah user yang sedang login itu akun Google
-  // (providerId 'google.com') sebelum menampilkan alamat gmail di tombol.
   updateBuyerAuthUI(user);
 });
 
-// ============================================================
-// CART
-// ============================================================
 function loadCartFromStorage() {
   const saved = localStorage.getItem('sadewaCart');
   if (saved) { try { cartItems = JSON.parse(saved); updateCartBadge(); } catch (e) { cartItems = []; } }
@@ -261,22 +227,8 @@ window.clearCart = function () {
   }
 };
 
-// ============================================================
-// PAYMENT
-// ============================================================
 let selectedPaymentMethod = 'bank', selectedPaymentProvider = 'bri';
-// true setelah tombol "Konfirmasi Pembayaran" ditekan & detail (rekening/QRIS)
-// sudah ditampilkan ke pembeli. Direset setiap kali tab/opsi pembayaran diganti.
-let paymentDetailsRevealed = false;
-// Cache hasil fetch dari Firestore (sadewaSettings/payment), supaya tidak
-// query berulang setiap kali reveal dipanggil dalam 1 sesi checkout.
 let _sadewaPaymentSettings = null;
-
-// Nilai default/fallback kalau dokumen Firestore "sadewaSettings/payment"
-// belum dibuat atau gagal diambil (misal offline) -- supaya checkout TIDAK
-// pernah rusak total. Admin mengubah nomor rekening/QRIS asli lewat Firestore
-// Console: collection "sadewaSettings" -> dokumen "payment". Lihat catatan
-// struktur dokumen di bagian bawah file ini / dokumentasi yang menyertai.
 const DEFAULT_PAYMENT_SETTINGS = {
   banks: {
     bri: { bankName: 'BRI', accountNumber: '3456-01-001829-50-2', accountName: 'AI JULAEHA' }
@@ -287,8 +239,6 @@ const DEFAULT_PAYMENT_SETTINGS = {
     nmid: 'ID1024348386623 \u00b7 A01'
   }
 };
-
-// Ambil pengaturan pembayaran dari Firestore, di-cache di memori selama sesi.
 async function getPaymentSettings() {
   if (_sadewaPaymentSettings) return _sadewaPaymentSettings;
   try {
@@ -360,8 +310,6 @@ window.goToAddressStep = function () {
   document.getElementById('checkoutTitle').innerHTML = '📍 Alamat Pengiriman';
 };
 
-// Reset field2 form pembayaran (nama pengirim/pembayar + file bukti) supaya
-// tidak "nyangkut" dari transaksi sebelumnya dan lolos validasi tanpa upload ulang.
 function resetPaymentForm() {
   const senderName = document.getElementById('senderName');
   const transferProof = document.getElementById('transferProof');
@@ -391,8 +339,6 @@ window.switchPaymentTab = function (tab, clickedEl) {
   if (tab === 'bank') { document.getElementById('bankPayment').classList.add('active'); selectedPaymentProvider = 'bri'; }
   else if (tab === 'ewallet') { document.getElementById('ewalletPayment').classList.add('active'); selectedPaymentProvider = 'gopay'; }
   else if (tab === 'qris') { document.getElementById('qrisPayment').classList.add('active'); selectedPaymentProvider = 'qris'; }
-  // Ganti metode/tab -> detail (rekening/QRIS) yg mungkin sudah terbuka harus
-  // disembunyikan lagi sampai pembeli menekan "Konfirmasi Pembayaran" ulang.
   resetPaymentReveal();
 };
 
@@ -412,9 +358,6 @@ function updateBankInfo(bank, settings) {
   }
 }
 
-// Sembunyikan lagi kotak detail (rekening/QRIS) & kembalikan placeholder +
-// label tombol ke kondisi awal. Dipanggil setiap kali metode/opsi pembayaran
-// diganti, supaya detail lama tidak nyangkut kebawa ke metode yang baru dipilih.
 function resetPaymentReveal() {
   paymentDetailsRevealed = false;
   const bankPh = document.getElementById('bankDetailPlaceholder');
@@ -429,9 +372,6 @@ function resetPaymentReveal() {
   if (btn) btn.textContent = 'Konfirmasi Pembayaran';
 }
 
-// Dipanggil dari processPayment() saat tombol "Konfirmasi Pembayaran" diklik
-// PERTAMA KALI: ambil data rekening/QRIS dari Firestore lalu tampilkan.
-// Klik KEDUA baru benar-benar mengirim pesanan (lihat processPayment()).
 async function revealPaymentDetails() {
   const settings = await getPaymentSettings();
   if (selectedPaymentMethod === 'bank') {
@@ -469,8 +409,6 @@ window.downloadQRIS = function () {
 
 window.processPayment = async function () {
   const btn = document.getElementById('paymentSubmitBtn');
-  // Klik PERTAMA: baru tampilkan nomor rekening / kode QRIS, jangan kirim
-  // pesanan dulu. Klik KEDUA (label tombol sudah berubah) baru lanjut kirim.
   if (!paymentDetailsRevealed) {
     btn.disabled = true; btn.textContent = 'Memuat...';
     await revealPaymentDetails();
@@ -606,9 +544,6 @@ document.addEventListener('click', function (e) {
   }
 });
 
-// ============================================================
-// PRODUK & SEARCH
-// ============================================================
 let currentPage = 1;
 const itemsPerPage = 12;
 
@@ -618,15 +553,7 @@ function init() {
     collection, query, orderBy, onSnapshot, where, getDocs,
     updateDoc, doc, addDoc, setDoc, serverTimestamp, increment, writeBatch
   };
-  // Dibutuhkan Script.js (Chat Page System) untuk dapat ID sesi pembeli.
-  // Sengaja tidak pakai Firebase Auth UID — _getBuyerSession() sudah
-  // membuat & menyimpan ID unik sendiri di localStorage, jadi tinggal
-  // dibungkus jadi Promise biar cocok dengan `await ...WaitForUID()`.
   window._sadewaWaitForUID = async function () { return _getBuyerSession(); };
-
-  // initChat() dijalankan PALING AWAL & dibungkus try/catch di dalamnya (lihat definisi
-  // initChat) supaya tombol fitur pesan (chat bubble) tetap pasti muncul & bisa dibuka,
-  // walaupun ada gangguan koneksi/izin Firestore saat memuat riwayat chat.
   initChat();
   initSearchBar();
   loadCartFromStorage();
@@ -651,10 +578,6 @@ window.filterCategory = function (category, btn) {
   currentPage = 1;
   applyFilters();
 };
-
-// Filter gabungan beberapa kategori sekaligus (dipakai oleh shortcut kategori di hero:
-// "Peralatan Rumah Tangga", "Peralatan Listrik", "Peralatan Pertukangan"). Tidak mengganggu
-// filterCategory() yang dipakai tombol kategori tunggal di category bar.
 window.filterCategoryGroup = function (categories) {
   activeCategory = categories; // array = mode filter grup
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
@@ -675,14 +598,6 @@ window.applyFilters = function () {
   const sm = document.getElementById('searchMeta');
   if (sm) sm.textContent = `Menampilkan ${filteredProducts.length} dari ${products.length}`;
 };
-
-// ============================================================
-// SEARCH SUGGEST — dropdown saran produk yang mengikuti ketikan
-// user di search bar, dan langsung membuka detail produk begitu
-// dipilih. Search bar ada di <nav> yang position:sticky, jadi
-// selalu terlihat & bisa dipakai dari section manapun user
-// sedang berada (tidak perlu scroll balik ke atas dulu).
-// ============================================================
 let _searchDebounce = null;
 let _searchActiveIndex = -1;
 let _searchSuggestItems = [];
@@ -749,10 +664,6 @@ function _renderSearchSuggest(rawQuery) {
   const seeAll = document.getElementById('searchSuggestSeeAll');
   if (seeAll) seeAll.addEventListener('click', () => _goToProductGridWithQuery(rawQuery));
 }
-
-// Dipanggil saat user memilih salah satu saran: langsung buka detail
-// produk tersebut, dari section manapun user sedang berada di halaman
-// (modal detail bersifat fixed-overlay, jadi tidak perlu scroll).
 function _pickSearchSuggestion(productId) {
   const si = document.getElementById('productSearch');
   const p = products.find(x => x.id === productId);
@@ -762,9 +673,6 @@ function _pickSearchSuggestion(productId) {
   _hideSearchSuggest();
   if (typeof window.openProductDetail === 'function') window.openProductDetail(productId);
 }
-
-// "Lihat semua hasil" — scroll ke grid produk dengan filter pencarian aktif,
-// dipakai kalau user memang mau membandingkan beberapa produk sekaligus.
 function _goToProductGridWithQuery(rawQuery) {
   const si = document.getElementById('productSearch');
   if (si) si.value = rawQuery;
@@ -911,12 +819,6 @@ window.goToPage = function (page) {
 };
 
 window.updateProductImage = function () {};
-
-// ============================================================
-// PRODUCT DETAIL MODAL (Shopee-style)
-// Menampilkan deskripsi produk LENGKAP (tidak dipotong ke 60 karakter
-// seperti di kartu produk), lengkap dengan galeri media & pilihan varian.
-// ============================================================
 window.currentDetailProductId = null;
 
 function _detailVariantOptions(product) {
@@ -936,11 +838,8 @@ window.openProductDetail = function (productId) {
   document.getElementById('detailTitle').textContent = p.name || '';
   document.getElementById('detailPrice').textContent = p.displayPrice || `Rp ${p.price.toLocaleString('id-ID')}`;
   document.getElementById('detailStock').textContent = (typeof p.stock === 'number') ? `Stok tersedia: ${p.stock}` : '';
-
-  // Deskripsi LENGKAP — pakai textContent (bukan substring) supaya tidak terpotong sama sekali.
   document.getElementById('detailDesc').textContent = p.description || 'Belum ada deskripsi untuk produk ini.';
 
-  // -- Galeri media (gambar utama, video, gambar varian) --
   const mainView = document.getElementById('detailMainView');
   const thumbStrip = document.getElementById('detailThumbStrip');
   const thumbs = [];
@@ -976,7 +875,6 @@ window.openProductDetail = function (productId) {
     });
   });
 
-  // -- Pilihan varian (kalau ada) --
   const variantOptions = _detailVariantOptions(p);
   const variantsBox = document.getElementById('detailVariants');
   variantsBox.innerHTML = variantOptions.length
@@ -1011,9 +909,6 @@ function _resolveVariant(product, variantFromModal) {
   }
   let selectedVariant = variantFromModal || '';
   if (!selectedVariant && variantOptions.length > 0) {
-    // Jika ada elemen pilihan varian (mis. di modal detail produk) dan sudah dipilih user, hormati pilihan itu.
-    // Jika tidak ada / belum dipilih, varian PERTAMA otomatis jadi default agar Beli Sekarang / Tambah Keranjang
-    // tetap berfungsi dengan 1 klik tanpa mewajibkan user memilih varian dulu.
     const selectEl = document.getElementById('variant-' + product.id);
     selectedVariant = (selectEl && selectEl.value) ? selectEl.value : variantOptions[0];
   }
@@ -1033,14 +928,10 @@ function playAddToCartSound() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
-    // Master gain supaya volume keseluruhan bel tetap terkontrol & tidak pecah
     const master = ctx.createGain();
     master.gain.setValueAtTime(1, now);
     master.connect(ctx.destination);
 
-    // Frekuensi dasar bel + beberapa overtone tidak-harmonis (inharmonic)
-    // supaya terdengar seperti bel/lonceng sungguhan, bukan bunyi "bip" elektronik.
     const bellPartials = [
       { freq: 830,  gain: 0.30, decay: 1.1 },  // nada dasar bel
       { freq: 1660, gain: 0.16, decay: 0.9 },  // oktaf
@@ -1054,10 +945,8 @@ function playAddToCartSound() {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(p.freq, now);
-      // Serangan (attack) sangat cepat khas dentingan bel dipukul
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(p.gain, now + 0.008);
-      // Peluruhan (decay) natural menyerupai dengungan bel
       gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
       osc.connect(gain);
       gain.connect(master);
@@ -1102,9 +991,6 @@ window.buyDirectly = function (productId, variantFromModal) {
   if (!wasActive) window.lockBodyScroll();
 };
 
-// ============================================================
-// ADMIN LOGIN / LOGOUT
-// ============================================================
 window.showLoginModal = function () {
   document.getElementById('loginModal').classList.add('active');
   document.getElementById('loginUsername').value = '';
@@ -1176,9 +1062,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (lu) lu.addEventListener('keydown', e => { if (e.key === 'Enter') window.handleLogin(); });
 });
 
-// ============================================================
-// ADMIN: STATS & PRODUCT LIST
-// ============================================================
 function updateAdminStats() {
   document.getElementById('statTotalProd').textContent = products.length;
   document.getElementById('statLampu').textContent = products.filter(p => p.category === 'Lampu').length;
@@ -1217,9 +1100,6 @@ window.renderAdminProductList = function () {
   }).join('');
 };
 
-// ============================================================
-// ADMIN: VARIANT MANAGER
-// ============================================================
 window.toggleVariantManager = function () {
   const checked = document.getElementById('hasVariants').checked;
   document.getElementById('variantManagerSection').style.display = checked ? 'block' : 'none';
@@ -1282,9 +1162,6 @@ function collectVariants() {
   return { variantPrices, variantImages: variantImagesOut };
 }
 
-// ============================================================
-// ADMIN: IMAGE & VIDEO
-// ============================================================
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const MAX_IMAGE_WIDTH = 1024, MAX_IMAGE_HEIGHT = 1024;
 
@@ -1382,9 +1259,6 @@ window.clearMainVideo = function () {
   showAdminNotif('🗑️ Video dihapus');
 };
 
-// ============================================================
-// ADMIN: SAVE / EDIT / DELETE / RESET
-// ============================================================
 window.saveProduct = async function () {
   const name = document.getElementById('adminName').value.trim();
   const category = document.getElementById('adminCategory').value;
@@ -1545,9 +1419,6 @@ function showAdminNotif(msg, isError) {
   setTimeout(() => notif.classList.remove('show'), 3000);
 }
 
-// ============================================================
-// INVOICE & RIWAYAT PESANAN
-// ============================================================
 function _fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 function _fmtInvDate(d) {
   const dt = d && d.toDate ? d.toDate() : (d instanceof Date ? d : new Date(d));
@@ -1571,8 +1442,6 @@ function _paymentLabel(method, provider) {
   return base;
 }
 
-// Nomor invoice sequential & atomic, dijamin tidak bentrok walau ada
-// beberapa pesanan masuk hampir bersamaan (pakai Firestore transaction).
 async function _nextInvoiceNumber() {
   const counterRef = doc(db, 'sadewaCounters', 'invoiceCounter');
   const next = await runTransaction(db, async (tx) => {
@@ -1600,9 +1469,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
   const orderData = {
     invoiceNumber,
     buyerUid: _getBuyerSession(),
-    // Akun Google yang login saat transaksi (diwajibkan oleh requireBuyerLogin()
-    // di openPaymentModal/buyDirectly). Dicatat terpisah dari buyerUid (sesi lokal)
-    // supaya tiap pesanan bisa ditelusuri ke akun Gmail pembeli yang sebenarnya.
     buyerGoogleEmail: (currentUser && currentUser.providerData &&
       currentUser.providerData.some(p => p.providerId === 'google.com')) ? currentUser.email : null,
     buyerGoogleUid: (currentUser && currentUser.providerData &&
@@ -1618,9 +1484,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
     paymentMethod: method,
     paymentProvider: selectedPaymentProvider || '',
     channel,
-    // Semua order baru WAJIB masuk sini dulu (bukan langsung 'Diproses').
-    // Admin baru boleh menggesernya lewat dropdown di panel admin setelah
-    // memastikan ini pembeli asli, bukan spam bot / iseng.
     status: 'Ditangguhkan',
     createdAt: serverTimestamp()
   };
@@ -1629,7 +1492,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
     const docRef = await addDoc(collection(db, 'sadewaOrders'), orderData);
     savedId = docRef.id;
   } catch (e) { console.error('_saveOrderToFirestore:', e); }
-  // Pakai Date lokal untuk tampilan invoice langsung (serverTimestamp belum resolve di client sampai reload)
   return { id: savedId, ...orderData, createdAt: new Date() };
 }
 
@@ -1763,18 +1625,12 @@ window.loadAdminOrders = async function () {
     listEl.innerHTML = '<div class="admin-empty-state"><p>\u26a0\ufe0f Gagal memuat pesanan.</p></div>';
   }
 };
-// Helper tanggal lokal (bukan UTC) supaya cocok dengan nilai <input type="date">
-// dan tidak meleset karena selisih zona waktu WIB (UTC+7).
+
 function _localDateStr(dt) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
 }
 
-// Satu sumber logika filter dipakai bareng oleh renderAdminOrders() &
-// exportOrdersToCSV(), supaya daftar yang tampil di layar dan isi file CSV
-// SELALU sinkron (tidak ada kasus "kok yang ke-download beda sama yang di layar").
-// overrideStatus dipakai oleh tombol "Export Produk Terjual" untuk memaksa
-// status = 'Selesai' tanpa perlu mengubah dropdown filter di layar.
 function _getFilteredAdminOrders(overrideStatus) {
   const kw = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase();
   const filterStatus = overrideStatus || document.getElementById('adminOrderFilterStatus')?.value || 'all';

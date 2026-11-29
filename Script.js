@@ -1,17 +1,4 @@
-// ============================================================
-// Script.js — Sadewa Elektronik
-// UI helpers: Welcome Modal, Chatbot AI, Auto-save Alamat,
-// Chat Page System (buyer fullscreen chat)
-// ============================================================
 
-// ============================================================
-// CENTRALIZED MODAL SCROLL-LOCK (Task 4C-1)
-// Reference-counted body scroll lock, dipakai bersama oleh semua
-// modal/overlay (Welcome, Chat di file ini; Cart, Product Detail,
-// Payment, Channel Choice, Help, Invoice di firebase-app.js).
-// Diletakkan paling atas & di-expose ke window karena firebase-app.js
-// adalah module script terpisah yang perlu memanggilnya juga.
-// ============================================================
 var _sadewaModalLockCount = 0;
 window.lockBodyScroll = function () {
   _sadewaModalLockCount++;
@@ -22,57 +9,12 @@ window.unlockBodyScroll = function () {
   if (_sadewaModalLockCount === 0) document.body.style.overflow = '';
 };
 
-// ============================================================
-// WELCOME MODAL
-// ============================================================
-var _wcTab = 0, _wcTotal = 4;
-var _wcLocked = false; // guard: cegah unlock ganda jika closeWelcome() terpanggil >1x
+// Fase 4.1: fungsi scroll ke section kontak (menggantikan inline scrollIntoView di hero)
+window.scrollToContact = function () {
+  var el = document.getElementById('contact');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
 
-(function () {
-  var ov = document.getElementById('welcomeOverlay');
-  if (localStorage.getItem('sadewaSkipWelcome') === 'true') {
-    if (ov) ov.style.display = 'none';
-  } else if (ov) {
-    // Overlay tampil default dari CSS (display:flex) saat page load — lock di sini.
-    window.lockBodyScroll();
-    _wcLocked = true;
-  }
-})();
-
-function switchWelcomeTab(index) {
-  _wcTab = index;
-  document.querySelectorAll('.welcome-panel').forEach(function (p, i) { p.classList.toggle('active', i === index); });
-  document.querySelectorAll('.welcome-tab').forEach(function (t, i) { t.classList.toggle('active', i === index); });
-  document.querySelectorAll('.welcome-dot').forEach(function (d, i) { d.classList.toggle('active', i === index); });
-  var prev = document.getElementById('welcomePrevBtn');
-  var next = document.getElementById('welcomeNextBtn');
-  var start = document.getElementById('welcomeStartBtn');
-  if (!prev || !next || !start) return;
-  prev.style.display = index > 0 ? 'inline-flex' : 'none';
-  if (index === _wcTotal - 1) { next.style.display = 'none'; start.style.display = 'inline-flex'; }
-  else { next.style.display = 'inline-flex'; start.style.display = 'none'; }
-}
-function nextWelcomeTab() { if (_wcTab < _wcTotal - 1) switchWelcomeTab(_wcTab + 1); }
-function prevWelcomeTab() { if (_wcTab > 0) switchWelcomeTab(_wcTab - 1); }
-function closeWelcome() {
-  var ov = document.getElementById('welcomeOverlay');
-  var cb = document.getElementById('skipNextTime');
-  if (cb && cb.checked) localStorage.setItem('sadewaSkipWelcome', 'true');
-  if (!ov) return;
-  ov.classList.add('hiding');
-  if (_wcLocked) { window.unlockBodyScroll(); _wcLocked = false; }
-  setTimeout(function () { ov.style.display = 'none'; }, 500);
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-  var ov = document.getElementById('welcomeOverlay');
-  if (ov) ov.addEventListener('click', function (e) { if (e.target === this) closeWelcome(); });
-});
-
-
-// ============================================================
-// CHATBOT AI
-// ============================================================
 (function () {
   'use strict';
 
@@ -609,3 +551,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 })();
+// ============================================================
+// PANDUAN PENGGUNAAN (Help Modal)
+// ============================================================
+function toggleHelpModal() {
+  var modal = document.getElementById('helpModal');
+  if (!modal) return;
+  if (modal.classList.contains('active')) {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  } else {
+    modal.style.display = 'flex';
+    requestAnimationFrame(function () { modal.classList.add('active'); });
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var modal = document.getElementById('helpModal');
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) toggleHelpModal();
+    });
+  }
+});
