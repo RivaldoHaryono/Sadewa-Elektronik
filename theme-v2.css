@@ -1,216 +1,463 @@
 /*
- * theme-v2.css — Sadewa Elektronik Color Palette Refinement
- * Dimuat PALING AKHIR di <head>, setelah semua CSS lain.
+ * theme-v2.css — Sadewa Design Identity: Ocean Blue × Champagne Gold
+ * Dimuat PALING AKHIR di <head>.
+ * Hanya properti visual (warna, background, border, shadow) yang diubah.
+ * Tidak ada perubahan layout, posisi, ukuran, display, struktur HTML, ID, class.
  *
- * ATURAN:
- * - Hanya override nilai; jangan ubah struktur atau nama variabel.
- * - Invoice (#invoiceContent) dikecualikan — tetap terang.
- * - @media print tidak disentuh.
- * - Tidak ada JS, HTML, ID, class, onclick yang diubah.
- *
- * HIERARKI LATAR:
- *   L1 halaman     #0D0C0B  --darker
- *   L2 section     #161412  --dark / --surface
- *   L3 kartu       #1C1916  --surface2
- *   L4 modal/elev  #231F1B  --secondary
+ * HIERARKI LATAR (terang):
+ *   L1 halaman   #FFFFFF
+ *   L2 section   #EAF1F8  (pale blue)
+ *   L3 kartu     #F4F8FC  (very pale)
+ *   L4 modal     #FFFFFF  (clean white)
+ *   -- cream     #E6DBBE  (--neutral, selang-seling & badge)
+ *   -- navy      #1F3A68  (hero, footer, navbar — sengaja gelap)
  */
 
 /* ═══════════════════════════════════════════════════════════
-   1. DESIGN TOKENS
+   1. TOKEN GLOBAL
    ═══════════════════════════════════════════════════════════ */
 :root {
-  /* -- Latar ------------------------------------------------- */
-  --darker:        #0D0C0B;   /* L1: halaman utama           */
-  --dark:          #161412;   /* L2: section, body           */
-  --surface:       #161412;   /* L2: alias --dark            */
-  --surface2:      #1C1916;   /* L3: kartu, input            */
-  --secondary:     #231F1B;   /* L4: modal, elevated         */
+  /* Latar */
+  --darker:        #FFFFFF;
+  --dark:          #FFFFFF;
+  --surface:       #EAF1F8;
+  --surface2:      #F4F8FC;
+  --secondary:     #FFFFFF;        /* modal/overlay → putih */
 
-  /* -- Aksen ------------------------------------------------- */
-  --primary:       #E8A84E;   /* emas amber — sedikit lebih tenang dari F2B45A */
-  --primary-light: #F5D99A;   /* hover/highlight ringan      */
-  --primary-dim:   rgba(232, 168, 78, 0.12);
-  --accent:        #E8A84E;   /* alias --primary             */
+  /* Aksen */
+  --primary:       #3E78B2;        /* Ocean Blue */
+  --primary-light: #2F6199;        /* hover → lebih gelap */
+  --primary-dim:   rgba(62,120,178,.10);
+  --accent:        #C4A674;        /* Champagne Gold — badge, garis, ikon kecil saja */
 
-  /* -- Teks -------------------------------------------------- */
-  --light:         #F1ECE4;   /* teks utama                  */
-  --light-dim:     rgba(241, 236, 228, 0.65);
-  --gray:          #9C9488;   /* teks sekunder               */
-  --gray-light:    #BDB5A8;   /* teks tersier / placeholder  */
+  /* Teks */
+  --light:         #1F3A68;        /* teks utama (Navy) */
+  --light-dim:     rgba(31,58,104,.65);
+  --gray:          #4A6080;        /* teks sekunder, contrast ≥4.5:1 di bg putih */
+  --gray-light:    #5F7894;        /* teks tersier / placeholder */
 
-  /* -- Border ------------------------------------------------ */
-  --border:        #2A2622;   /* border default              */
-  --border-soft:   rgba(255, 255, 255, 0.055);
+  /* Border */
+  --border:        #D0E0EE;
+  --border-soft:   rgba(31,58,104,.10);
 
-  /* -- Radius ------------------------------------------------ */
-  --radius-sm:     4px;
-  --radius-md:     6px;
-  --radius-lg:     8px;
-  --radius-xl:     12px;
+  /* Token baru */
+  --neutral:       #E6DBBE;        /* cream — section selang-seling, badge, kartu info */
 
-  /* -- Shadow ------------------------------------------------ */
-  --shadow-gold:   0 0 24px rgba(232, 168, 78, 0.14);
-  --shadow-card:   0 4px 24px rgba(0, 0, 0, 0.4);
-  --shadow-elevate:0 16px 48px rgba(0, 0, 0, 0.5);
+  /* Shadow */
+  --shadow-gold:   0 0 20px rgba(62,120,178,.12);
+  --shadow-card:   0 2px 16px rgba(31,58,104,.10);
+  --shadow-elevate:0 8px 32px rgba(31,58,104,.15);
 
-  /* -- Font -------------------------------------------------- */
+  /* Font tetap */
   --font-body:     'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* --font-display tetap Cormorant Garamond (untuk invoice .inv-brand-name) */
 }
 
 /* ═══════════════════════════════════════════════════════════
-   2. BASE
+   2. BASE — body terang
    ═══════════════════════════════════════════════════════════ */
 body {
-  background: var(--darker);
+  background: #FFFFFF;
   color: var(--light);
 }
 
 /* ═══════════════════════════════════════════════════════════
-   3. BACKGROUND ANIMATION (hero)
-   Ganti gradient biru lama dengan warm dark palette.
+   3. SCOPED TOKEN: area gelap (hero, footer, bottom-nav)
+   Teks di area ini harus putih, bukan navy.
+   ═══════════════════════════════════════════════════════════ */
+.hero-section,
+.hero-section *:not(a):not(button) {
+  --light:      #FFFFFF;
+  --light-dim:  rgba(255,255,255,.78);
+  --gray:       #C9D6E6;
+  --gray-light: #A9BDD6;
+  --border:     rgba(255,255,255,.18);
+}
+
+footer,
+footer * {
+  --light:      #FFFFFF;
+  --light-dim:  rgba(255,255,255,.78);
+  --gray:       #C9D6E6;
+  --gray-light: #A9BDD6;
+  --border:     rgba(255,255,255,.18);
+}
+
+.mobile-bottom-nav {
+  background: #FFFFFF;
+  border-top: 1px solid var(--border);
+}
+.mobile-bottom-nav .mbn-item {
+  color: var(--gray);
+}
+.mobile-bottom-nav .mbn-item.active,
+.mobile-bottom-nav .mbn-item:hover {
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   4. BACKGROUND ANIMATION (hero) → Navy
    ═══════════════════════════════════════════════════════════ */
 .bg-animation {
   background:
-    radial-gradient(ellipse 90% 60% at 50% -5%,  rgba(232,168,78,.05) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 45% at 85% 95%,  rgba(232,168,78,.03) 0%, transparent 50%),
-    linear-gradient(170deg, #0D0C0B 0%, #161412 60%, #0D0C0B 100%);
+    radial-gradient(ellipse 90% 60% at 50% -5%, rgba(62,120,178,.12) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 85% 95%, rgba(196,166,116,.08) 0%, transparent 50%),
+    linear-gradient(170deg, #142954 0%, #1F3A68 50%, #152A52 100%);
 }
-
-/* Grid overlay: warnai ulang ke amber sangat redup */
 .hero-grid {
   background-image:
-    linear-gradient(rgba(232,168,78,.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(232,168,78,.018) 1px, transparent 1px);
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
 }
-
-/* Hero bg: hapus warna biru/ungu, ganti ke dark warm */
 .hero-bg {
   background:
-    radial-gradient(ellipse 60% 50% at 70% 35%, rgba(232,168,78,.06) 0%, transparent 55%),
-    radial-gradient(ellipse 50% 65% at 20% 70%, rgba(232,168,78,.03) 0%, transparent 50%),
-    linear-gradient(155deg, #0D0C0B 0%, #161412 50%, #0D0C0B 100%);
+    radial-gradient(ellipse 60% 50% at 70% 35%, rgba(62,120,178,.15) 0%, transparent 55%),
+    linear-gradient(155deg, #142954 0%, #1F3A68 60%, #132244 100%);
 }
-
-/* Hero section background */
 .hero-section {
-  background: transparent; /* biarkan .bg-animation yang menentukan */
+  background: #1F3A68;
 }
-
-/* Hero orbs: ganti ke amber */
-.hero-orb-1 { background: radial-gradient(circle, rgba(232,168,78,.18) 0%, transparent 70%); }
-.hero-orb-2 { background: radial-gradient(circle, rgba(232,168,78,.10) 0%, transparent 70%); }
-.hero-orb-3 { background: radial-gradient(circle, rgba(232,168,78,.07) 0%, transparent 70%); }
+.hero-orb-1 { background: radial-gradient(circle, rgba(62,120,178,.25) 0%, transparent 70%); }
+.hero-orb-2 { background: radial-gradient(circle, rgba(196,166,116,.12) 0%, transparent 70%); }
+.hero-orb-3 { background: radial-gradient(circle, rgba(62,120,178,.10) 0%, transparent 70%); }
 
 /* ═══════════════════════════════════════════════════════════
-   4. NAVIGASI
+   5. NAVBAR — putih dengan teks navy
    ═══════════════════════════════════════════════════════════ */
-nav {
-  background: rgba(13,12,11,.88);
+nav.nav-container,
+.nav-container {
+  background: rgba(255,255,255,.95);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
 }
+.nav-container a,
+.nav-container ul li a {
+  color: var(--light);
+}
+.nav-container a:hover {
+  color: var(--primary);
+}
 
 /* ═══════════════════════════════════════════════════════════
-   5. KARTU PRODUK
+   6. FOOTER — Navy
+   ═══════════════════════════════════════════════════════════ */
+footer {
+  background: #1F3A68;
+  color: #FFFFFF;
+  border-top: none;
+}
+footer a,
+.footer-links a {
+  color: rgba(255,255,255,.75);
+}
+.footer-links a:hover {
+  color: #FFFFFF;
+}
+.copyright {
+  color: rgba(255,255,255,.55);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   7. KARTU PRODUK
    ═══════════════════════════════════════════════════════════ */
 .product-card {
-  background: var(--surface2);
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: none;
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
 }
 .product-card:hover {
-  border-color: rgba(232,168,78,.35);
-  box-shadow: 0 2px 16px rgba(0,0,0,.35);
+  border-color: var(--primary);
+  box-shadow: 0 4px 20px rgba(62,120,178,.15);
 }
 
 /* ═══════════════════════════════════════════════════════════
-   6. SECTION & KARTU KATEGORI
+   8. KATEGORI SECTION & KARTU
    ═══════════════════════════════════════════════════════════ */
 .kategori-section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  background: var(--neutral);
+  border: 1px solid #D6C9A4;
+  border-radius: 6px;
 }
-
+.kategori-section .eyebrow .dash {
+  background: var(--accent);
+}
+.kategori-section .eyebrow .label {
+  color: #8C7A52;
+}
 .kategori-card {
-  background: var(--surface2);
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  color: var(--light);
 }
 .kategori-card:hover {
-  border-color: rgba(232,168,78,.4);
-  background: #201D19;
+  border-color: var(--primary);
+  background: #F4F8FC;
 }
-
+.kategori-card .title {
+  color: var(--light);
+}
+.kategori-card .desc {
+  color: var(--gray);
+}
+.kategori-arrow {
+  color: var(--primary);
+}
 .kategori-icon {
-  background: radial-gradient(circle at 30% 30%, #231F1B, #161412);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   7. CONTACT CARDS — kotak (tidak bulat)
+   9. CONTACT SECTION
    ═══════════════════════════════════════════════════════════ */
+.contact-section {
+  background: var(--surface);
+}
 .contact-card {
-  background: var(--surface2);
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
 }
 .contact-card:hover {
-  border-color: rgba(232,168,78,.35);
+  border-color: var(--primary);
+}
+.contact-title {
+  color: var(--light);
+}
+.contact-info {
+  color: var(--gray);
 }
 .contact-link {
-  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 6px;
+}
+.contact-link:hover {
+  background: var(--primary-light);
+}
+.contact-icon {
+  background: var(--surface);
+  border-radius: 50%;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   8. AI CHAT SECTION — kotak (tidak bulat)
+   10. SECTION TITLES
+   ═══════════════════════════════════════════════════════════ */
+.section-title {
+  color: var(--light);
+}
+.section-title::after {
+  background: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   11. SEARCH BAR
+   ═══════════════════════════════════════════════════════════ */
+.search-wrap {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.search-wrap:focus-within {
+  border-color: var(--primary);
+}
+#productSearch {
+  color: var(--light);
+  background: transparent;
+}
+#productSearch::placeholder {
+  color: var(--gray-light);
+}
+.search-meta {
+  color: var(--gray);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   12. CATEGORY FILTER BUTTONS
+   ═══════════════════════════════════════════════════════════ */
+.cat-btn {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--gray);
+}
+.cat-btn:hover,
+.cat-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   13. PRODUCT GRID & PAGINATION
+   ═══════════════════════════════════════════════════════════ */
+#products {
+  background: #FFFFFF;
+}
+.pagination-btn {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.pagination-btn:hover,
+.pagination-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   14. AI CHAT SECTION
    ═══════════════════════════════════════════════════════════ */
 .chat-section {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
 }
 .chat-input-container {
-  border-radius: var(--radius-md);
+  background: #FFFFFF;
   border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#userInput {
+  color: var(--light);
+  background: transparent;
+}
+#userInput::placeholder {
+  color: var(--gray-light);
 }
 #sendBtn {
-  border-radius: var(--radius-md);
   background: var(--primary);
-  color: #1A1208;
+  color: #FFFFFF;
+  border-radius: 6px;
+  border: none;
 }
 #sendBtn:hover:not(:disabled) {
   background: var(--primary-light);
 }
+/* Chat messages */
+.message.user-message {
+  background: var(--primary-dim);
+  border: 1px solid rgba(62,120,178,.2);
+  color: var(--light);
+  border-radius: 6px;
+}
+.message.bot-message {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.chat-chip {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--primary);
+  border-radius: 4px;
+}
+.chat-chip:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: var(--primary);
+}
 
 /* ═══════════════════════════════════════════════════════════
-   9. KERANJANG & CHECKOUT MODALS
+   15. KERANJANG MODAL
    ═══════════════════════════════════════════════════════════ */
-.cart-sidebar,
-.payment-container {
-  background: var(--secondary);
-  border-left: 1px solid var(--border);
+.cart-modal {
+  background: rgba(31,58,104,.35);
 }
-.cart-header,
-.payment-header {
+.cart-sidebar {
+  background: #FFFFFF;
+  border-left: 1px solid var(--border);
+  color: var(--light);
+}
+.cart-header {
+  background: #FFFFFF;
   border-bottom: 1px solid var(--border);
+  color: var(--light);
+}
+.cart-title {
+  color: var(--light);
 }
 .cart-item {
   border-bottom: 1px solid var(--border);
+  color: var(--light);
+}
+.cart-item-name {
+  color: var(--light);
+}
+.cart-item-price {
+  color: var(--primary);
+}
+.cart-total-label,
+.cart-total-value {
+  color: var(--light);
+}
+.cart-footer {
+  border-top: 1px solid var(--border);
+  background: #FFFFFF;
+}
+.cart-checkout-btn {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 6px;
+}
+.cart-checkout-btn:hover {
+  background: var(--primary-light);
+}
+.cart-clear-btn {
+  color: #ef4444;
+  background: transparent;
+  border: 1px solid rgba(239,68,68,.3);
+  border-radius: 6px;
+}
+.cart-empty {
+  color: var(--gray);
+}
+.cart-empty-icon {
+  color: var(--gray-light);
 }
 
-/* Input field checkout */
+/* ═══════════════════════════════════════════════════════════
+   16. CHECKOUT / PAYMENT MODAL
+   ═══════════════════════════════════════════════════════════ */
+.payment-modal {
+  background: rgba(31,58,104,.35);
+}
+.payment-container {
+  background: #FFFFFF;
+  border: none;
+  color: var(--light);
+}
+.payment-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
+}
+.payment-title {
+  color: var(--light);
+}
+.payment-close {
+  color: var(--gray);
+}
+.payment-close:hover {
+  color: #ef4444;
+}
+/* Step labels & form */
+.form-group-payment label {
+  color: var(--light);
+}
 .form-group-payment input,
 .form-group-payment select,
 .form-group-payment textarea {
   background: var(--surface2);
   border: 1px solid var(--border);
   color: var(--light);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
 }
 .form-group-payment input:focus,
 .form-group-payment select:focus,
@@ -218,245 +465,624 @@ nav {
   border-color: var(--primary);
   outline: none;
 }
-
-/* ═══════════════════════════════════════════════════════════
-   10. METODE PEMBAYARAN — tab & kartu
-   ═══════════════════════════════════════════════════════════ */
-.payment-tab {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+.form-group-payment input::placeholder,
+.form-group-payment textarea::placeholder {
+  color: var(--gray-light);
+}
+.ship-address-textarea {
+  color: var(--light);
   background: var(--surface2);
 }
+/* Order summary */
+.order-summary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.order-summary h3 {
+  color: var(--light);
+}
+.order-total-value {
+  color: var(--primary);
+}
+/* Payment method tabs */
+.payment-tab {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--gray);
+}
 .payment-tab.active {
+  background: var(--primary);
   border-color: var(--primary);
-  background: var(--secondary);
+  color: #FFFFFF;
+}
+.payment-content {
+  background: #FFFFFF;
 }
 .payment-option {
+  background: var(--surface2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
 }
 .payment-option.selected {
   border-color: var(--primary);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   11. MODAL PRODUK DETAIL
-   ═══════════════════════════════════════════════════════════ */
-.product-detail-content,
-.product-detail-modal {
-  background: var(--secondary);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   12. ADMIN PANEL
-   ═══════════════════════════════════════════════════════════ */
-.admin-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.admin-stat-card {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.admin-order-item {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.admin-order-item:hover {
-  border-color: rgba(232,168,78,.3);
-  background: #201D19;
-}
-.admin-topbar {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   13. FORM INPUTS GLOBAL
-   ═══════════════════════════════════════════════════════════ */
-input[type="text"],
-input[type="number"],
-input[type="tel"],
-input[type="email"],
-input[type="search"],
-input[type="password"],
-select,
-textarea {
-  background: var(--surface2);
-  border-color: var(--border);
-  color: var(--light);
-}
-input::placeholder,
-textarea::placeholder {
-  color: var(--gray);
-}
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: rgba(232,168,78,.5);
-  outline: none;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   14. TOMBOL — refinement
-   ═══════════════════════════════════════════════════════════ */
-.hero-cta-primary {
-  background: var(--primary);
-  color: #1A1208;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--primary);
-}
-.hero-cta-primary:hover {
-  background: var(--primary-light);
-  border-color: var(--primary-light);
-}
-.hero-cta-secondary {
-  border: 1px solid var(--border);
-  color: var(--light);
-  border-radius: var(--radius-lg);
-  background: transparent;
-}
-.hero-cta-secondary:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-/* Category filter buttons */
-.cat-btn {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--gray);
-}
-.cat-btn:hover,
-.cat-btn.active {
-  border-color: var(--primary);
-  color: var(--primary);
   background: var(--primary-dim);
 }
-
-/* Tombol utama (checkout submit, dll) */
-.payment-submit,
-.btn-login {
+/* Bank info */
+.bank-account-info {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.bank-detail-label {
+  color: var(--gray);
+}
+.bank-detail-value {
+  color: var(--light);
+}
+/* Guide */
+.payment-guide {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.guide-step .step-number {
   background: var(--primary);
-  color: #1A1208;
-  border-radius: var(--radius-md);
+  color: #FFFFFF;
+}
+.guide-step .step-text {
+  color: var(--gray);
+}
+/* Submit button */
+.payment-submit {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 6px;
   border: none;
 }
-.payment-submit:hover,
-.btn-login:hover {
+.payment-submit:hover {
   background: var(--primary-light);
 }
-
-/* ═══════════════════════════════════════════════════════════
-   15. SEARCH BAR
-   ═══════════════════════════════════════════════════════════ */
-.search-wrap {
-  background: var(--surface2);
+#paymentActionContainer .security-note {
+  color: var(--gray);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.search-wrap:focus-within {
-  border-color: rgba(232,168,78,.4);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   16. BOTTOM NAVIGATION MOBILE
-   ═══════════════════════════════════════════════════════════ */
-.mobile-bottom-nav {
-  background: rgba(22,20,18,.94);
-  border-top: 1px solid var(--border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   17. HELP MODAL
-   ═══════════════════════════════════════════════════════════ */
-.help-container {
-  background: var(--secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   18. CHAT PAGE (buyer live chat — BUKAN chatbot AI)
-   ═══════════════════════════════════════════════════════════ */
-.chat-page-overlay,
-.buyer-chat-window {
-  background: var(--secondary);
-}
-.cp-topbar,
-.bcw-header {
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.cp-bubble,
-.bcw-bubble {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-}
-.cp-bubble.sent,
-.bcw-bubble.sent {
-  background: var(--primary-dim);
-  border-color: rgba(232,168,78,.2);
+  border-radius: 6px;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   19. INVOICE — DIKECUALIKAN (tetap terang)
-   #invoiceContent dan turunannya tidak disentuh.
-   invoice.css sudah handle semua warna terang.
-   ═══════════════════════════════════════════════════════════ */
-
-/* ═══════════════════════════════════════════════════════════
-   20. ONGKIR AUTOCOMPLETE
+   17. ONGKIR / AUTOCOMPLETE
    ═══════════════════════════════════════════════════════════ */
 .autocomplete-list {
-  background: var(--secondary);
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
 }
 .autocomplete-list div {
   color: var(--light);
 }
 .autocomplete-list div:hover {
   background: var(--primary-dim);
+  color: var(--primary);
+}
+#shipDestSearch,
+#shipCourier {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+#shipDestSearch::placeholder {
+  color: var(--gray-light);
+}
+#shipCourier option {
+  background: #FFFFFF;
+  color: var(--light);
+}
+.ongkir-option {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.ongkir-option:hover {
+  border-color: var(--primary);
+}
+.ongkir-option.selected {
+  border-color: var(--primary);
+  background: var(--primary-dim);
+}
+.ongkir-price {
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   18. MODAL PRODUK DETAIL
+   ═══════════════════════════════════════════════════════════ */
+.product-detail-modal {
+  background: rgba(31,58,104,.35);
+}
+.product-detail-content {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.detail-price {
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   19. ADMIN PANEL
+   ═══════════════════════════════════════════════════════════ */
+.admin-topbar {
+  background: #1F3A68;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  --light:      #FFFFFF;
+  --gray:       #C9D6E6;
+  --gray-light: #A9BDD6;
+}
+.admin-topbar-title {
+  color: #FFFFFF;
+}
+.admin-body {
+  background: #F4F8FC;
+}
+.admin-stat-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+  color: var(--light);
+}
+.admin-stat-val {
+  color: var(--primary);
+}
+.admin-stat-label {
+  color: var(--gray);
+}
+.admin-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+}
+.admin-card-title {
+  color: var(--light);
+}
+.admin-order-item {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.admin-order-item:hover {
+  border-color: var(--primary);
+  background: var(--surface2);
+}
+.admin-order-inv {
+  color: var(--primary);
+}
+.admin-order-buyer {
+  color: var(--light);
+}
+.admin-order-items,
+.admin-order-date {
+  color: var(--gray);
+}
+.admin-order-total {
+  color: var(--light);
+}
+/* Admin form inputs */
+.admin-form-group input,
+.admin-form-group select,
+.admin-form-group textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.admin-form-group label {
+  color: var(--light);
+}
+/* Admin notif */
+.admin-notif {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+/* Admin list */
+.admin-product-list,
+#adminProductList {
+  color: var(--light);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   20. HELP MODAL
+   ═══════════════════════════════════════════════════════════ */
+.help-modal {
+  background: rgba(31,58,104,.35);
+}
+.help-container {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--light);
+}
+.help-title {
+  color: var(--light);
+}
+.help-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.help-section h3 {
+  color: var(--primary);
+}
+.help-section p {
+  color: var(--gray);
+}
+.help-step-number {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+.help-feature {
+  background: var(--primary-dim);
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+}
+.help-feature-title {
+  color: var(--primary);
+}
+.help-feature-desc {
+  color: var(--gray);
+}
+.help-tips {
+  background: rgba(62,120,178,.06);
+  border: 1px solid rgba(62,120,178,.2);
+  border-radius: 6px;
+}
+.help-tips-title {
+  color: var(--primary);
+}
+.help-tips li {
+  color: var(--gray);
+}
+.help-tips li::before {
+  content: '→';
+  color: var(--primary);
+}
+.help-contact {
+  background: var(--neutral);
+  border: 1px solid #D6C9A4;
+  border-radius: 6px;
+}
+.help-contact h4 {
+  color: var(--light);
+}
+.help-contact p {
+  color: var(--gray);
+}
+.help-contact-btn {
+  background: #25D366;
+  color: #FFFFFF;
+  border-radius: 6px;
+}
+.help-contact-btn:hover {
+  background: #128C7E;
+}
+.help-btn {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
 }
 
 /* ═══════════════════════════════════════════════════════════
    21. CHANNEL CHOICE MODAL
    ═══════════════════════════════════════════════════════════ */
+.channel-choice-overlay {
+  background: rgba(31,58,104,.35);
+}
 .channel-choice-box {
-  background: var(--secondary);
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
+  color: var(--light);
+}
+.channel-choice-title {
+  color: var(--light);
+}
+.channel-choice-desc {
+  color: var(--gray);
 }
 .channel-option-btn {
   background: var(--surface2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  color: var(--light);
 }
 .channel-option-btn:hover {
-  border-color: rgba(232,168,78,.35);
+  border-color: var(--primary);
+  background: var(--primary-dim);
+}
+.channel-option-name {
+  color: var(--light);
+}
+.channel-option-sub {
+  color: var(--gray);
+}
+.channel-choice-cancel {
+  color: var(--gray);
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 6px;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   22. HARD-CODED COLOR OVERRIDES (via selector targeting)
-   Hanya untuk: bg_hero_old dan gold_old yang masih terlihat.
+   22. BUYER CHAT PAGE
    ═══════════════════════════════════════════════════════════ */
+.chat-page-overlay {
+  background: #FFFFFF;
+  color: var(--light);
+}
+.cp-topbar {
+  background: #1F3A68;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  --light: #FFFFFF;
+  --gray: #C9D6E6;
+}
+.cp-seller-name {
+  color: #FFFFFF;
+}
+.cp-seller-status {
+  color: rgba(255,255,255,.7);
+}
+.cp-back-btn,
+.cp-wa-btn {
+  color: #FFFFFF;
+  border-color: rgba(255,255,255,.25);
+}
+.cp-bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.cp-msg.sent .cp-bubble {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: var(--primary);
+}
+.cp-input-area {
+  background: #FFFFFF;
+  border-top: 1px solid var(--border);
+}
+.cp-input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.cp-input::placeholder {
+  color: var(--gray-light);
+}
+.cp-send-btn {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 6px;
+}
+.cp-send-btn:hover {
+  background: var(--primary-light);
+}
+.cp-date-sep {
+  color: var(--gray);
+}
+.cp-msg-time {
+  color: var(--gray-light);
+}
+.cp-empty-title {
+  color: var(--light);
+}
+.cp-empty-desc {
+  color: var(--gray);
+}
 
-/* Sisa warna latar hero lama (nilai hardcode di bg-animation line 60) */
-/* Dihandle oleh override .bg-animation di atas */
+/* ═══════════════════════════════════════════════════════════
+   23. LOGIN MODAL & AUTH
+   ═══════════════════════════════════════════════════════════ */
+.modal {
+  background: rgba(31,58,104,.35);
+}
+.modal-content {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--light);
+}
+.modal-title {
+  color: var(--light);
+}
+.modal-content .form-group label {
+  color: var(--light);
+}
+.modal-content .form-group input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--light);
+  border-radius: 6px;
+}
+.btn-login {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 6px;
+  border: none;
+}
+.btn-login:hover {
+  background: var(--primary-light);
+}
+.btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--gray);
+  border-radius: 6px;
+}
 
-/* Tombol-tombol dengan gradient gold lama (#C9A84C + #b8892a) */
-/* Karena var(--primary) sudah dioverride, gradient linear yang
-   menggunakan var(--primary) + #b8892a akan otomatis ter-update
-   pada bagian var(--primary). Bagian #b8892a yang masih lama
-   tidak diubah — masih serasi dengan amber baru. */
+/* ═══════════════════════════════════════════════════════════
+   24. INVOICE — Aksen disesuaikan ke Champagne Gold
+   #invoiceContent tetap terang. @media print tidak diubah.
+   Hanya override aksen emas lama ke --accent (#C4A674).
+   ═══════════════════════════════════════════════════════════ */
+.inv-title {
+  background: linear-gradient(135deg, #C4A674, #A88B55);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.inv-label {
+  color: #8C7A52;
+}
+.inv-status-line {
+  background: rgba(196,166,116,.12);
+  border-color: rgba(196,166,116,.35);
+  color: #7A6540;
+}
+.inv-grand-total {
+  border-top-color: #C4A674;
+}
 
-/* Sisa warna teks lama #F5F0E8 dan #0B1120 (hardcode di admin/chat)
-   sebenarnya sudah selaras; dibiarkan karena nilainya hampir sama
-   dengan --light dan --darker baru. */
+/* ═══════════════════════════════════════════════════════════
+   25. TOAST — semantik tetap
+   ═══════════════════════════════════════════════════════════ */
+/* toast hijau/merah tidak diubah — semantik benar */
+
+/* ═══════════════════════════════════════════════════════════
+   26. HERO CTA BUTTONS
+   ═══════════════════════════════════════════════════════════ */
+.hero-cta-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+}
+.hero-cta-primary:hover {
+  background: var(--primary-light);
+  border-color: var(--primary-light);
+}
+.hero-cta-secondary {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.35);
+  color: #FFFFFF;
+  border-radius: 6px;
+}
+.hero-cta-secondary:hover {
+  border-color: rgba(255,255,255,.65);
+  background: rgba(255,255,255,.08);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   27. HERO BADGE (Champagne Gold aksen kecil)
+   ═══════════════════════════════════════════════════════════ */
+.hero-badge-float {
+  background: rgba(196,166,116,.15);
+  border: 1px solid rgba(196,166,116,.3);
+  color: #FFFFFF;
+  border-radius: 8px;
+}
+.hero-badge-val {
+  color: #FFFFFF;
+}
+.hero-badge-sub {
+  color: rgba(255,255,255,.7);
+}
+.hero-eyebrow-dot {
+  background: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   28. HERO MAIN CARD
+   ═══════════════════════════════════════════════════════════ */
+.hero-main-card {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 6px;
+}
+.hero-card-label {
+  color: rgba(255,255,255,.65);
+}
+.hero-product-icon-box {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 6px;
+  color: #FFFFFF;
+}
+.hero-product-icon-box:hover {
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.25);
+}
+.pib-label {
+  color: rgba(255,255,255,.85);
+}
+.hero-promo-strip {
+  background: rgba(255,255,255,.06);
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.hero-promo-cta {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-radius: 4px;
+  border: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   29. HERO STATS & TRUST
+   ═══════════════════════════════════════════════════════════ */
+.hero-stat-num {
+  color: #FFFFFF;
+}
+.hero-stat-label {
+  color: rgba(255,255,255,.65);
+}
+.hero-trust-item {
+  color: rgba(255,255,255,.75);
+}
+.ti-check {
+  color: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   30. SECTION SELANG-SELING (neutral cream)
+   ═══════════════════════════════════════════════════════════ */
+#contact {
+  background: var(--neutral);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   31. MEDIA SOSIAL & SHOPEE SECTION
+   ═══════════════════════════════════════════════════════════ */
+#shopee,
+#instagram,
+#social {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   32. WELCOME MODAL (tidak dipakai, tapi jaga-jaga)
+   ═══════════════════════════════════════════════════════════ */
+.welcome-overlay {
+  background: rgba(31,58,104,.5);
+}
+.welcome-modal {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--light);
+}
+.welcome-hero-title {
+  color: var(--light);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   33. META theme-color (diatur di index.html, ini catatan saja)
+   Nilai: #1F3A68 (Navy)
+   ═══════════════════════════════════════════════════════════ */
