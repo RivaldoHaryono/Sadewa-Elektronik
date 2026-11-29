@@ -513,15 +513,15 @@
     qlWrap.className = 'so-quick-links';
 
     const quickItems = [
-      { label: '💡 Lampu',          action: () => filterClose('Lampu') },
-      { label: '💨 Kipas Angin',     action: () => filterClose('Kipas Angin') },
-      { label: '🔌 Kabel',           action: () => filterClose('Kabel') },
-      { label: '🎛️ Saklar',          action: () => filterClose('Saklar') },
-      { label: '📡 Antena',          action: () => filterClose('Antena') },
-      { label: '🔋 Stopkontak',      action: () => filterClose('Stopkontak') },
-      { label: '💳 Cara Bayar',      action: () => scrollCloseSection('#contact') },
-      { label: '📍 Lokasi Toko',     action: () => scrollCloseSection('#contact') },
-      { label: '💬 Tanya WhatsApp',  action: () => window.open('https://wa.me/+6285872189172', '_blank', 'noopener') },
+      { label: 'Lampu',          action: () => filterClose('Lampu') },
+      { label: 'Kipas Angin',     action: () => filterClose('Kipas Angin') },
+      { label: 'Kabel',           action: () => filterClose('Kabel') },
+      { label: 'Saklar',          action: () => filterClose('Saklar') },
+      { label: 'Antena',          action: () => filterClose('Antena') },
+      { label: 'Stopkontak',      action: () => filterClose('Stopkontak') },
+      { label: 'Cara Bayar',      action: () => scrollCloseSection('#contact') },
+      { label: 'Lokasi Toko',     action: () => scrollCloseSection('#contact') },
+      { label: 'Tanya WhatsApp',  action: () => window.open('https://wa.me/+6285872189172', '_blank', 'noopener') },
     ];
 
     quickItems.forEach(({ label, action }) => {
