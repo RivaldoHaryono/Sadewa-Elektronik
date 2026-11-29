@@ -177,10 +177,10 @@
 }
 
 .detail-desc {
-  color: var(--gray-light, #A9B4CA);
-  line-height: 1.65;
-  font-size: 0.95rem;
-  font-weight: 300;
+  color: #2F4A73;
+  line-height: 1.75;
+  font-size: 1.02rem;
+  font-weight: 500;
   white-space: pre-line;
 }
 
