@@ -1609,3 +1609,43 @@ nav ul li a:hover {
 .page-ellipsis {
   color: var(--gray);
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SOCIAL-WA-LOGO: Perubahan 1 — eyebrow #social
+   ═══════════════════════════════════════════════════════════ */
+
+/* Label "Ikuti Media Sosial Kami": Ocean Blue gelap, kontras >7:1 di bg putih/pale */
+#social .eyebrow .label {
+  color: var(--primary-light, #2F6199);
+  font-weight: 700;
+}
+
+/* Garis dash: Ocean Blue (bukan emas) */
+#social .eyebrow .dash {
+  background: var(--primary, #3E78B2);
+}
+
+/* Jarak antara eyebrow dan daftar kartu */
+#social .eyebrow {
+  margin-bottom: 1rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SOCIAL-WA-LOGO: Perubahan 2 — logo WhatsApp di contact-icon
+   ═══════════════════════════════════════════════════════════ */
+
+/* Logo WhatsApp di dalam lingkaran contact-icon */
+.contact-icon .wa-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+@media (max-width: 430px) {
+  .contact-icon .wa-logo {
+    width: 36px;
+    height: 36px;
+  }
+}
