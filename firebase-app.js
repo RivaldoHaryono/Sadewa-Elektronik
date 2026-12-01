@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  GoogleAuthProvider, signInWithPopup
+  GoogleAuthProvider, signInWithPopup, signInAnonymously
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -2150,6 +2150,39 @@ window.updateOrderStatus = async function (id, status) {
 // CHAT SYSTEM
 // ============================================================
 let _buyerSessionId = null;
+
+// ── Guest Chat: pastikan setiap pembeli punya ownerUid Firebase Auth ──────────
+// Jika sudah login Google → pakai uid-nya.
+// Jika tamu → signInAnonymously agar Rules bisa memvalidasi kepemilikan chat.
+async function waitForAuth() {
+  return new Promise((resolve) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      unsubscribe();
+      resolve(user);
+    });
+  });
+}
+
+async function getChatUser() {
+  // Tunggu Firebase selesai cek sesi (hindari race condition saat halaman baru dimuat)
+  let user = await waitForAuth();
+  if (!user) {
+    // Tamu: buat identitas anonim permanen di browser ini
+    try {
+      const result = await signInAnonymously(auth);
+      user = result.user;
+    } catch (e) {
+      console.warn('signInAnonymously gagal:', e);
+    }
+  }
+  return user;
+}
+
+// Dapatkan ownerUid yang akan disimpan ke dokumen sadewaChats
+async function _getChatOwnerUid() {
+  const user = await getChatUser();
+  return user ? user.uid : null;
+}
 let _buyerChatOpen = false;
 let _acpActiveConvId = null;
 let _allConvs = [];
@@ -2329,8 +2362,16 @@ window.sendBuyerMessage = async function () {
   input.value = ''; input.style.height = 'auto';
   const sid = _getBuyerSession(), name = _getBuyerName();
   try {
-    await setDoc(doc(db, 'sadewaChats', sid), { sessionId: sid, buyerName: name, lastMessage: text, lastMessageAt: serverTimestamp(), adminUnread: increment(1), updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { text, sender: 'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    // Dapatkan ownerUid (anonim atau Google) untuk Security Rules
+    const ownerUid = await _getChatOwnerUid();
+    const chatMeta = { sessionId: sid, buyerName: name, lastMessage: text,
+      lastMessageAt: serverTimestamp(), adminUnread: increment(1), updatedAt: serverTimestamp() };
+    if (ownerUid) chatMeta.ownerUid = ownerUid;
+    await setDoc(doc(db, 'sadewaChats', sid), chatMeta, { merge: true });
+    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), {
+      text, sender: 'buyer', senderName: name,
+      createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true
+    });
   } catch (e) { console.error('sendBuyerMsg:', e); }
   finally { if (btn) btn.disabled = false; input?.focus(); }
 };
@@ -2342,7 +2383,12 @@ window.afterPaymentSuccessChat = async function (items, total, method) {
     const phone = document.getElementById('shipPhone')?.value?.trim() || '';
     const addr = document.getElementById('shipAddress')?.value?.trim() || '';
     _setBuyerName(name);
-    await setDoc(doc(db, 'sadewaChats', sid), { sessionId: sid, buyerName: name, buyerPhone: phone, lastMessage: '🧾 Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(), adminUnread: increment(2), updatedAt: serverTimestamp() }, { merge: true });
+    const ownerUid = await _getChatOwnerUid();
+    const chatMeta2 = { sessionId: sid, buyerName: name, buyerPhone: phone,
+      lastMessage: '🧾 Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(),
+      adminUnread: increment(2), updatedAt: serverTimestamp() };
+    if (ownerUid) chatMeta2.ownerUid = ownerUid;
+    await setDoc(doc(db, 'sadewaChats', sid), chatMeta2, { merge: true });
     await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { sender: 'buyer', senderName: name, orderCard: { items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })), total, method }, text: '🧾 Pesanan baru dikonfirmasi', createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
     await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { text: `📍 Alamat: ${name}\n📱 HP: ${phone}\n🏠 ${addr}`, sender: 'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
     _listenBuyerMsgs(sid);
