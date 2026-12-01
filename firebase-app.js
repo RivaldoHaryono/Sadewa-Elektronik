@@ -43,11 +43,14 @@ window.loginWithGoogle = async function () {
 
 // ── Pembersihan state pembeli (dipanggil saat logout atau auth null) ──
 function _clearBuyerState(uid) {
-  // 1. Hentikan listener chat pembeli
+  // 1. Hentikan listener chat pembeli + cloud cart
   if (typeof _buyerMsgUnsub === 'function') {
     try { _buyerMsgUnsub(); } catch (e) {}
-    // _buyerMsgUnsub akan di-assign null di deklarasinya nanti
   }
+  if (typeof window._stopCloudCartListener === 'function') {
+    try { window._stopCloudCartListener(); } catch (e) {}
+  }
+  _mergeGuardUid = null; // reset guard merge agar login berikutnya bisa merge lagi
 
   // 2. Kosongkan keranjang di memori + badge
   cartItems = [];
@@ -186,40 +189,270 @@ onAuthStateChanged(auth, (user) => {
   updateBuyerAuthUI(user);
 
   if (!_authReady) {
-    // Cold-start: Firebase belum selesai cek sesi — abaikan null pertama
     _authReady = true;
     if (!user) {
-      // Benar-benar tidak ada sesi (tamu) → muat keranjang lokal saja
-      loadCartFromStorage();
+      // Tamu: muat keranjang lokal
+      loadCartFromStorage(null);
+    } else {
+      // Sudah login saat halaman dimuat: init cloud cart
+      const uid = user.uid;
+      window._lastLoggedInUid = uid;
+      // Tunggu produk dimuat sebelum expand items
+      const waitAndInit = () => {
+        if (window._sadewaProducts && window._sadewaProducts.length) {
+          _initCloudCart(uid);
+        } else {
+          setTimeout(waitAndInit, 300);
+        }
+      };
+      waitAndInit();
     }
     return;
   }
 
-  // Logout nyata (ada user sebelumnya, sekarang null) → bersihkan state
+  // Login baru (sebelumnya tidak ada user)
+  if (!wasLoggedIn && user) {
+    const uid = user.uid;
+    window._lastLoggedInUid = uid;
+    const waitAndInit = () => {
+      if (window._sadewaProducts && window._sadewaProducts.length) {
+        _initCloudCart(uid);
+      } else {
+        setTimeout(waitAndInit, 300);
+      }
+    };
+    waitAndInit();
+  }
+
+  // Logout nyata
   if (wasLoggedIn && !user) {
-    const uid = wasLoggedIn && currentUser === null
-      ? (window._lastLoggedInUid || null)
-      : null;
+    const uid = window._lastLoggedInUid || null;
+    if (typeof window._stopCloudCartListener === 'function') window._stopCloudCartListener();
     _clearBuyerState(uid);
   }
-  // Simpan uid terakhir untuk keperluan pembersihan
+
   if (user) window._lastLoggedInUid = user.uid;
 });
 
-function loadCartFromStorage() {
-  const saved = localStorage.getItem('sadewaCart');
-  if (saved) { try { cartItems = JSON.parse(saved); updateCartBadge(); } catch (e) { cartItems = []; } }
-  window._sadewaCart = cartItems.map(item => ({ weight: item.weight || 1000, qty: item.quantity || 1 }));
+// ══ KERANJANG CLOUD (Tahap 2) ═════════════════════════════════
+// Key localStorage berversi
+const CART_LOCAL_KEY = 'sadewaCart:v2';        // keranjang tamu / fallback
+function _cartCloudKey(uid) { return 'cart:v1:' + uid; }  // cache per-uid
+
+// Konversi cartItems (rich) → format cloud ringkas {pid, variant, qty}
+function _cartToCloud(items) {
+  return items
+    .filter(i => !i.isBuyNow)
+    .map(i => ({ pid: i.id, variant: i.variant || null, qty: Math.min(i.quantity, 99) }))
+    .slice(0, 50);
 }
+
+// Muat dari localStorage (tamu atau cache uid)
+function loadCartFromStorage(uid) {
+  const key = uid ? _cartCloudKey(uid) : CART_LOCAL_KEY;
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
+  if (!saved && uid) {
+    // fallback ke key tamu jika cache uid belum ada
+    try { saved = localStorage.getItem(CART_LOCAL_KEY); } catch (e) {}
+  }
+  if (saved) {
+    try { cartItems = JSON.parse(saved); } catch (e) { cartItems = []; }
+  }
+  updateCartBadge();
+  _syncOngkirCart();
+}
+
+// Simpan ke localStorage — selalu update dua-duanya agar konsisten
 function saveCartToStorage() {
-  localStorage.setItem('sadewaCart', JSON.stringify(cartItems));
-  // Jembatan ke ongkir-integration.js: cartItems asli pakai field price/quantity,
-  // ongkir butuh weight/qty. Default 1000gr per item kalau produk belum punya berat.
+  const uid = currentUser ? currentUser.uid : null;
+  const data = JSON.stringify(cartItems);
+  try { localStorage.setItem(CART_LOCAL_KEY, data); } catch (e) {}
+  if (uid) { try { localStorage.setItem(_cartCloudKey(uid), data); } catch (e) {} }
+  _syncOngkirCart();
+  // Jadwalkan simpan ke Firestore dengan debounce 600 ms
+  if (uid) _scheduleCloudSave(uid);
+}
+
+function _syncOngkirCart() {
   window._sadewaCart = cartItems.map(item => ({
     weight: item.weight || 1000,
     qty: item.quantity || 1
   }));
 }
+
+// ── Debounce simpan ke cloud ────────────────────────────────
+let _cloudSaveTimer = null;
+function _scheduleCloudSave(uid) {
+  clearTimeout(_cloudSaveTimer);
+  _cloudSaveTimer = setTimeout(() => _saveCartToCloud(uid), 600);
+}
+
+async function _saveCartToCloud(uid) {
+  if (!uid) return;
+  try {
+    const cloudItems = _cartToCloud(cartItems);
+    await setDoc(doc(db, 'carts', uid), {
+      v: 1,
+      items: cloudItems,
+      updatedAt: serverTimestamp()
+    });
+  } catch (e) {
+    console.warn('_saveCartToCloud:', e);
+    // Tandai dirty agar bisa di-sync saat login berikutnya
+    try {
+      const cached = JSON.parse(localStorage.getItem(_cartCloudKey(uid)) || '[]');
+      localStorage.setItem(_cartCloudKey(uid) + ':dirty', 'true');
+    } catch {}
+  }
+}
+
+// ── Ekspansi item cloud → rich items (isi nama/harga dari window._sadewaProducts) ──
+function _expandCloudItems(cloudItems) {
+  const prods = window._sadewaProducts || [];
+  const result = [];
+  for (const ci of cloudItems) {
+    const p = prods.find(x => x.id === ci.pid);
+    if (!p) continue; // produk dihapus admin → dibuang
+    let price = p.price;
+    if (ci.variant && p.variantPrices && p.variantPrices[ci.variant]) {
+      price = p.variantPrices[ci.variant];
+    }
+    let media = p.media;
+    if (ci.variant && p.variantImages && p.variantImages[ci.variant]) {
+      media = p.variantImages[ci.variant];
+    }
+    const stock = typeof p.stock === 'number' ? p.stock : 99;
+    const qty = Math.max(1, Math.min(ci.qty, stock, 99));
+    result.push({
+      id: p.id, name: p.name, price, variant: ci.variant || '',
+      quantity: qty, media, weight: p.weight || 1000
+    });
+  }
+  return result;
+}
+
+// ── Muat keranjang cloud saat login ────────────────────────────
+let _cloudCartListenerUnsub = null;
+let _mergeGuardUid = null; // cegah merge ganda per sesi login
+
+async function _initCloudCart(uid) {
+  if (!uid) return;
+
+  // Hentikan listener lama jika ada
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+
+  // Baca keranjang cloud
+  let cloudItems = [];
+  try {
+    const snap = await getDoc(doc(db, 'carts', uid));
+    if (snap.exists()) cloudItems = snap.data().items || [];
+  } catch (e) { console.warn('_initCloudCart getDoc:', e); }
+
+  // Keranjang tamu yang ada sekarang
+  const guestItems = [...cartItems];
+  const hasGuest = guestItems.length > 0;
+  const dirty = (() => {
+    try { return localStorage.getItem(_cartCloudKey(uid) + ':dirty') === 'true'; } catch { return false; }
+  })();
+
+  if (_mergeGuardUid === uid && !dirty) {
+    // Sudah pernah merge di sesi ini — cukup expand cloud
+    cartItems = _expandCloudItems(cloudItems);
+    saveCartToStorage();
+    updateCartBadge();
+    renderCart();
+    _startCloudCartListener(uid);
+    return;
+  }
+  _mergeGuardUid = uid;
+
+  // Gabungkan: tamu + cloud
+  const merged = new Map();
+  // Masukkan cloud dulu
+  for (const ci of cloudItems) {
+    const key = ci.pid + '::' + (ci.variant || '');
+    merged.set(key, { pid: ci.pid, variant: ci.variant || null, qty: ci.qty });
+  }
+  // Tambahkan / gabungkan item tamu
+  let hadGuest = false;
+  for (const gi of guestItems) {
+    const key = gi.id + '::' + (gi.variant || '');
+    if (merged.has(key)) {
+      merged.get(key).qty = Math.min(merged.get(key).qty + gi.quantity, 99);
+    } else {
+      merged.set(key, { pid: gi.id, variant: gi.variant || null, qty: gi.quantity });
+      hadGuest = true;
+    }
+  }
+
+  // Batasi stok terbaru
+  const prods = window._sadewaProducts || [];
+  for (const [, ci] of merged) {
+    const p = prods.find(x => x.id === ci.pid);
+    if (p && typeof p.stock === 'number') ci.qty = Math.min(ci.qty, p.stock, 99);
+    if (ci.qty < 1) ci.qty = 1;
+  }
+
+  const mergedCloud = [...merged.values()].slice(0, 50);
+  cartItems = _expandCloudItems(mergedCloud);
+
+  // Simpan ke cloud (transaksi)
+  try {
+    await setDoc(doc(db, 'carts', uid), {
+      v: 1, items: mergedCloud, updatedAt: serverTimestamp()
+    });
+    // Hapus keranjang tamu setelah berhasil digabung
+    try { localStorage.removeItem(CART_LOCAL_KEY); } catch {}
+    try { localStorage.removeItem(_cartCloudKey(uid) + ':dirty'); } catch {}
+    if (hadGuest && typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('🛒 Keranjang Anda digabung dengan keranjang akun.');
+    }
+  } catch (e) {
+    console.warn('_initCloudCart merge setDoc:', e);
+    if (typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('⚠️ Gagal sinkronisasi keranjang. Item lokal tetap ada.', true);
+    }
+  }
+
+  saveCartToStorage();
+  updateCartBadge();
+  renderCart();
+  _startCloudCartListener(uid);
+}
+
+// ── Listener realtime perubahan keranjang dari perangkat lain ──
+function _startCloudCartListener(uid) {
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+  _cloudCartListenerUnsub = onSnapshot(doc(db, 'carts', uid), (snap) => {
+    // Abaikan tulisan lokal sendiri
+    if (snap.metadata.hasPendingWrites) return;
+    if (!snap.exists()) return;
+    const cloudItems = snap.data().items || [];
+    const expanded = _expandCloudItems(cloudItems);
+    // Hanya update jika berbeda (cegah loop)
+    const eq = JSON.stringify(_cartToCloud(cartItems)) === JSON.stringify(cloudItems);
+    if (!eq) {
+      cartItems = expanded;
+      _syncOngkirCart();
+      updateCartBadge();
+      // Tampilkan toast jika modal keranjang sedang terbuka
+      const cartModal = document.getElementById('cartModal');
+      if (cartModal && cartModal.classList.contains('active')) {
+        renderCart();
+        if (typeof window.showBuyerToast === 'function') {
+          window.showBuyerToast('🔄 Keranjang diperbarui dari perangkat lain.');
+        }
+      }
+    }
+  }, (e) => { console.warn('_startCloudCartListener:', e); });
+}
+
+// ── Ekspor unsub untuk dipanggil saat logout ──
+window._stopCloudCartListener = function () {
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+};
+// ══ END KERANJANG CLOUD ════════════════════════════════════════
 
 window.toggleCart = function () {
   const modal = document.getElementById('cartModal');
@@ -574,12 +807,23 @@ window.closeChannelChoice = function () {
   if (wasActive) window.unlockBodyScroll();
 };
 
+// Hapus hanya item yang dibeli dari keranjang (Tahap 2 poin 6)
+function _removePurchasedItems(purchasedItems) {
+  const purchased = new Set(
+    purchasedItems.map(i => i.id + '::' + (i.variant || ''))
+  );
+  cartItems = cartItems.filter(ci => !purchased.has(ci.id + '::' + (ci.variant || '')));
+  saveCartToStorage();
+  updateCartBadge();
+  renderCart();
+}
+
 window.sendViaWhatsApp = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
   const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'whatsapp');
   sendPaymentToWhatsApp(saved.invoiceNumber);
-  if (!order.isBuyNow) { cartItems = []; saveCartToStorage(); updateCartBadge(); }
+  if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
   window.isBuyNowMode = false; window.tempBuyNowCart = [];
   window._pendingOrder = null;
@@ -590,7 +834,7 @@ window.sendViaChat = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
   const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'chat');
-  if (!order.isBuyNow) { cartItems = []; saveCartToStorage(); updateCartBadge(); }
+  if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
   const chatBtn = document.getElementById('chatBubbleBtn');
   if (chatBtn) chatBtn.style.display = 'flex';
@@ -670,7 +914,7 @@ function init() {
   window._sadewaWaitForUID = async function () { return _getBuyerSession(); };
   initChat();
   initSearchBar();
-  loadCartFromStorage();
+  loadCartFromStorage(null);
 
   try {
     onSnapshot(query(prodCol, orderBy("createdAt", "desc")), (snapshot) => {

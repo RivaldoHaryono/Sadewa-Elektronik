@@ -1,0 +1,67 @@
+// firestore.rules.cart-draft
+// DRAFT SAJA — belum di-deploy. Tinjau sebelum deploy.
+//
+// CATATAN:
+// - Rules ini HARUS digabung dengan rules yang sudah aktif di Firebase Console
+//   (Rules > Edit) tanpa melonggarkan rule yang sudah ada.
+// - Rules aktif saat ini TIDAK diketahui dari file lokal (tidak ada firestore.rules).
+//   WAJIB cek di Firebase Console sebelum deploy.
+// - Koleksi 'carts' baru: default deny kecuali owner sendiri.
+// - Koleksi 'sadewaProducts': tulis hanya admin (email terdaftar).
+// - Koleksi 'sadewaOrders': tulis dari klien HANYA untuk buat baru oleh user login
+//   (akan diperketat ke Cloud Function di Tahap 3 stok).
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Keranjang cloud (Tahap 2) ─────────────────────────────
+    match /carts/{uid} {
+      // Pemilik bisa baca, tulis, hapus dokumen miliknya
+      allow read, delete: if request.auth != null
+                          && request.auth.uid == uid;
+
+      // Buat / perbarui: hanya field yang diizinkan, items maks 50
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.data.keys().hasOnly(["v", "items", "updatedAt"])
+                            && request.resource.data.items is list
+                            && request.resource.data.items.size() <= 50;
+    }
+
+    // ── Produk (sadewaProducts) ───────────────────────────────
+    // Siapa pun bisa baca; tulis hanya akun admin terdaftar
+    match /sadewaProducts/{productId} {
+      allow read: if true;
+      // Ganti email di bawah dengan email admin yang sebenarnya
+      allow write: if request.auth != null
+                   && request.auth.token.email in [
+                     "admin@sadewa.com"   // GANTI dengan email admin asli
+                   ];
+    }
+
+    // ── Pesanan (sadewaOrders) ────────────────────────────────
+    // Pembeli login bisa buat pesanan baru (belum pakai Cloud Function)
+    // Setelah Tahap 3 (placeOrder function), tulis klien harus diblokir
+    match /sadewaOrders/{orderId} {
+      allow read: if request.auth != null
+                  && (request.auth.uid == resource.data.buyerUid
+                      || request.auth.token.email in ["admin@sadewa.com"]);
+      allow create: if request.auth != null
+                    && request.resource.data.buyerUid == request.auth.uid;
+      // Update status hanya admin
+      allow update: if request.auth != null
+                    && request.auth.token.email in ["admin@sadewa.com"];
+    }
+
+    // ── Chat (sadewaChats) ────────────────────────────────────
+    match /sadewaChats/{sessionId} {
+      allow read, write: if request.auth != null;
+      match /messages/{msgId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+
+    // Default: tolak semua yang tidak tercantum
+  }
+}
