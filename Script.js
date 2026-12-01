@@ -1,5 +1,64 @@
 
 var _sadewaModalLockCount = 0;
+
+// ═══════════════════════════════════════════════════════════
+// CATEGORIES — sumber tunggal daftar kategori produk.
+// Dipakai untuk render: #categoryBar, #adminCategory, #adminFilterCat
+// Tidak mengubah logika filterCategory() atau firebase-app.js.
+// ═══════════════════════════════════════════════════════════
+var CATEGORIES = [
+  { value: 'Lampu',      emoji: '💡', label: 'Lampu' },
+  { value: 'Kipas Angin',emoji: '💨', label: 'Kipas Angin' },
+  { value: 'Kabel',      emoji: '🔌', label: 'Kabel' },
+  { value: 'Saklar',     emoji: '🎛️', label: 'Saklar' },
+  { value: 'Antena',     emoji: '📡', label: 'Antena' },
+  { value: 'Stopkontak', emoji: '🔋', label: 'Stopkontak' },
+  { value: 'Lainnya',    emoji: '📦', label: 'Lainnya' },
+];
+
+// Render #categoryBar (tombol filter produk)
+function renderCategoryBar() {
+  var bar = document.getElementById('categoryBar');
+  if (!bar) return;
+  // Tombol "Semua" selalu ada
+  var html = '<button class="cat-btn active" onclick="filterCategory(&apos;all&apos;, this)">🌐 Semua</button>';
+  CATEGORIES.forEach(function (c) {
+    html += '<button class="cat-btn" onclick="filterCategory(&apos;' + c.value + '&apos;, this)">' +
+            c.label + '</button>';
+  });
+  bar.innerHTML = html;
+}
+
+// Render #adminCategory (dropdown form tambah/edit produk)
+function renderAdminCategorySelect() {
+  var sel = document.getElementById('adminCategory');
+  if (!sel) return;
+  var html = '<option value="">-- Pilih Kategori --</option>';
+  CATEGORIES.forEach(function (c) {
+    html += '<option value="' + c.value + '">' + c.emoji + ' ' + c.label + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// Render #adminFilterCat (dropdown filter daftar produk)
+function renderAdminFilterCat() {
+  var sel = document.getElementById('adminFilterCat');
+  if (!sel) return;
+  var html = '<option value="all">Semua</option>';
+  CATEGORIES.forEach(function (c) {
+    html += '<option value="' + c.value + '">' + c.label + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// Jalankan saat DOM siap
+document.addEventListener('DOMContentLoaded', function () {
+  renderCategoryBar();
+  renderAdminCategorySelect();
+  renderAdminFilterCat();
+});
+
+
 window.lockBodyScroll = function () {
   _sadewaModalLockCount++;
   document.body.style.overflow = 'hidden';

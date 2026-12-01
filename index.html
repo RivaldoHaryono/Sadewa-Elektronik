@@ -399,39 +399,7 @@
         <section id="products">
           <h2 class="section-title">Produk Unggulan</h2>
           <div class="category-bar" id="categoryBar">
-            <button
-              class="cat-btn active"
-              onclick="filterCategory('all', this)"
-            >
-              🌐 Semua
-            </button>
-            <button class="cat-btn" onclick="filterCategory('Lampu', this)">
-              Lampu
-            </button>
-            <button
-              class="cat-btn"
-              onclick="filterCategory('Kipas Angin', this)"
-            >
-              Kipas Angin
-            </button>
-            <button class="cat-btn" onclick="filterCategory('Kabel', this)">
-              Kabel
-            </button>
-            <button class="cat-btn" onclick="filterCategory('Saklar', this)">
-              Saklar
-            </button>
-            <button class="cat-btn" onclick="filterCategory('Antena', this)">
-              Antena
-            </button>
-            <button
-              class="cat-btn"
-              onclick="filterCategory('Stopkontak', this)"
-            >
-              Stopkontak
-            </button>
-            <button class="cat-btn" onclick="filterCategory('Lainnya', this)">
-              Lainnya
-            </button>
+            <!-- JS: rendered dari CATEGORIES array di Script.js -->
           </div>
           <div class="product-grid" id="productGrid"></div>
           <div class="pagination" id="paginationContainer"></div>
@@ -675,14 +643,7 @@
                 <div class="admin-form-group">
                   <label>Kategori *</label
                   ><select id="adminCategory" onchange="handleCategoryChange()">
-                    <option value="">-- Pilih Kategori --</option>
-                    <option value="Lampu">💡 Lampu</option>
-                    <option value="Kipas Angin">💨 Kipas Angin</option>
-                    <option value="Kabel">🔌 Kabel</option>
-                    <option value="Saklar">🎛️ Saklar</option>
-                    <option value="Antena">📡 Antena</option>
-                    <option value="Stopkontak">🔋 Stopkontak</option>
-                    <option value="Lainnya">📦 Lainnya</option>
+                                        <!-- JS: rendered dari CATEGORIES array di Script.js -->
                   </select>
                 </div>
                 <div class="admin-form-group">
@@ -838,14 +799,7 @@
                   class="admin-select"
                   onchange="renderAdminProductList()"
                 >
-                  <option value="all">Semua</option>
-                  <option value="Lampu">Lampu</option>
-                  <option value="Kipas Angin">Kipas Angin</option>
-                  <option value="Kabel">Kabel</option>
-                  <option value="Saklar">Saklar</option>
-                  <option value="Antena">Antena</option>
-                  <option value="Stopkontak">Stopkontak</option>
-                  <option value="Lainnya">Lainnya</option>
+                  <!-- JS: rendered dari CATEGORIES array di Script.js -->
                 </select>
               </div>
             </div>
@@ -1607,130 +1561,22 @@
                     >
                       📲 Cara Bayar via QRIS:
                     </div>
-                    <div
-                      style="display: flex; flex-direction: column; gap: 0.6rem"
-                    >
-                      <div
-                        style="
-                          display: flex;
-                          gap: 0.75rem;
-                          align-items: flex-start;
-                        "
-                      >
-                        <span
-                          style="
-                            background: linear-gradient(
-                              135deg,
-                              var(--primary),
-                              var(--secondary)
-                            );
-                            color: white;
-                            width: 24px;
-                            height: 24px;
-                            min-width: 24px;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 0.8rem;
-                            font-weight: 900;
-                          "
-                          >1</span
-                        ><span style="color: var(--gray); font-size: 0.9rem"
-                          >Buka e-wallet atau m-banking yang mendukung
-                          QRIS</span
-                        >
+                    <div class="qris-steps-wrap">
+                      <div class="qris-step">
+                        <span class="qris-step-num">1</span>
+                        <span class="qris-step-text">Buka e-wallet atau m-banking yang mendukung QRIS</span>
                       </div>
-                      <div
-                        style="
-                          display: flex;
-                          gap: 0.75rem;
-                          align-items: flex-start;
-                        "
-                      >
-                        <span
-                          style="
-                            background: linear-gradient(
-                              135deg,
-                              var(--primary),
-                              var(--secondary)
-                            );
-                            color: white;
-                            width: 24px;
-                            height: 24px;
-                            min-width: 24px;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 0.8rem;
-                            font-weight: 900;
-                          "
-                          >2</span
-                        ><span style="color: var(--gray); font-size: 0.9rem"
-                          >Pilih menu Scan / Bayar QRIS</span
-                        >
+                      <div class="qris-step">
+                        <span class="qris-step-num">2</span>
+                        <span class="qris-step-text">Pilih menu Scan / Bayar QRIS</span>
                       </div>
-                      <div
-                        style="
-                          display: flex;
-                          gap: 0.75rem;
-                          align-items: flex-start;
-                        "
-                      >
-                        <span
-                          style="
-                            background: linear-gradient(
-                              135deg,
-                              var(--primary),
-                              var(--secondary)
-                            );
-                            color: white;
-                            width: 24px;
-                            height: 24px;
-                            min-width: 24px;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 0.8rem;
-                            font-weight: 900;
-                          "
-                          >3</span
-                        ><span style="color: var(--gray); font-size: 0.9rem"
-                          >Scan QR Code, masukkan nominal sesuai total
-                          belanja</span
-                        >
+                      <div class="qris-step">
+                        <span class="qris-step-num">3</span>
+                        <span class="qris-step-text">Scan QR Code, masukkan nominal sesuai total belanja</span>
                       </div>
-                      <div
-                        style="
-                          display: flex;
-                          gap: 0.75rem;
-                          align-items: flex-start;
-                        "
-                      >
-                        <span
-                          style="
-                            background: linear-gradient(
-                              135deg,
-                              var(--primary),
-                              var(--secondary)
-                            );
-                            color: white;
-                            width: 24px;
-                            height: 24px;
-                            min-width: 24px;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 0.8rem;
-                            font-weight: 900;
-                          "
-                          >4</span
-                        ><span style="color: var(--gray); font-size: 0.9rem"
-                          >Kirim screenshot ke WhatsApp kami</span
-                        >
+                      <div class="qris-step">
+                        <span class="qris-step-num">4</span>
+                        <span class="qris-step-text">Kirim screenshot ke WhatsApp kami</span>
                       </div>
                     </div>
                     <div
