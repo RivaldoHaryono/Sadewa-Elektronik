@@ -41,14 +41,72 @@ window.loginWithGoogle = async function () {
   }
 };
 
-window.logoutGoogle = async function () {
+// ── Pembersihan state pembeli (dipanggil saat logout atau auth null) ──
+function _clearBuyerState(uid) {
+  // 1. Hentikan listener chat pembeli
+  if (typeof _buyerMsgUnsub === 'function') {
+    try { _buyerMsgUnsub(); } catch (e) {}
+    // _buyerMsgUnsub akan di-assign null di deklarasinya nanti
+  }
+
+  // 2. Kosongkan keranjang di memori + badge
+  cartItems = [];
+  try { saveCartToStorage(); } catch (e) {}
+  updateCartBadge();
+
+  // 3. Tutup modal yang terbuka (jangan crash jika elemen tidak ada)
+  const closeIfActive = (id) => {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('active')) {
+      el.classList.remove('active');
+      window.unlockBodyScroll();
+    }
+  };
+  closeIfActive('cartModal');
+  closeIfActive('paymentModal');
+  closeIfActive('invoiceModal');
+  // Chat page fullscreen
+  if (typeof window.closeChatPage === 'function') {
+    try { window.closeChatPage(); } catch (e) {}
+  }
+  // Search overlay
+  const soPanel = document.getElementById('soPanel');
+  const soBackdrop = document.getElementById('soBackdrop');
+  if (soPanel) { soPanel.classList.remove('so-open'); document.body.style.overflow = ''; }
+  if (soBackdrop) soBackdrop.classList.remove('so-open');
+
+  // 4. Kosongkan field checkout
+  const checkoutFields = ['shipName','shipPhone','shipRegion','shipAddress','shipDetail','shipNote'];
+  checkoutFields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+
+  // 5. Hapus data localStorage milik pengguna ini saja
   try {
+    if (uid) localStorage.removeItem('cart:v1:' + uid);  // keranjang cloud cache (Tahap 2)
+    // Riwayat pencarian tidak dihapus — tidak sensitif
+  } catch (e) {}
+}
+
+// ── Fungsi logout terpusat ──────────────────────────────────────
+window.logoutGoogle = async function () {
+  const btn = document.getElementById('btnLogoutGoogle');
+  if (btn) { btn.disabled = true; }
+
+  try {
+    // Bersihkan state sebelum signOut agar UI langsung bersih
+    const uid = currentUser ? currentUser.uid : null;
+    _clearBuyerState(uid);
+
     await signOut(auth);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('👋 Anda telah logout');
+      window.showBuyerToast('👋 Anda telah keluar.');
     }
   } catch (err) {
     console.error('logoutGoogle error:', err);
+    if (typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('❌ Gagal keluar, coba lagi.', true);
+    }
+  } finally {
+    if (btn) { btn.disabled = false; }
   }
 };
 
@@ -65,8 +123,15 @@ function updateBuyerAuthUI(user) {
     label.textContent = user.email;
     btn.title = user.email;
     btn.classList.add('logged-in');
-    btn.onclick = null; // tidak ada aksi klik saat sudah login (info saja)
-    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+    btn.onclick = null; // info saja, klik logout pakai tombol Keluar
+    if (logoutBtn) {
+      logoutBtn.style.display = 'inline-flex';
+      // BUG FIX: pasang handler jika belum ada
+      if (!logoutBtn.dataset.handlerAttached) {
+        logoutBtn.addEventListener('click', () => window.logoutGoogle());
+        logoutBtn.dataset.handlerAttached = 'true';
+      }
+    }
   } else {
     label.textContent = 'Login';
     btn.title = 'Login dengan Google';
@@ -112,9 +177,33 @@ let mainImageBase64 = '';
 let mainVideoBase64 = '';
 let variantCounter = 0;
 
+// authReady: flag agar cold-start Firebase (null pertama) tidak dianggap logout
+let _authReady = false;
+
 onAuthStateChanged(auth, (user) => {
+  const wasLoggedIn = !!currentUser;
   currentUser = user;
   updateBuyerAuthUI(user);
+
+  if (!_authReady) {
+    // Cold-start: Firebase belum selesai cek sesi — abaikan null pertama
+    _authReady = true;
+    if (!user) {
+      // Benar-benar tidak ada sesi (tamu) → muat keranjang lokal saja
+      loadCartFromStorage();
+    }
+    return;
+  }
+
+  // Logout nyata (ada user sebelumnya, sekarang null) → bersihkan state
+  if (wasLoggedIn && !user) {
+    const uid = wasLoggedIn && currentUser === null
+      ? (window._lastLoggedInUid || null)
+      : null;
+    _clearBuyerState(uid);
+  }
+  // Simpan uid terakhir untuk keperluan pembersihan
+  if (user) window._lastLoggedInUid = user.uid;
 });
 
 function loadCartFromStorage() {

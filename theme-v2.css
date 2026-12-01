@@ -1780,3 +1780,45 @@ nav ul li a:hover {
   --cart-outline: #FFFFFF;
   flex-shrink: 0;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   TAHAP 1 — Tombol Keluar (logout Google)
+   ═══════════════════════════════════════════════════════════ */
+.btn-logout-google {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  color: #ef4444;
+  background: transparent;
+  border: 1px solid rgba(239,68,68,.35);
+  border-radius: 8px;
+  cursor: pointer;
+  display: none;         /* diatur oleh JS */
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn-logout-google:hover {
+  background: rgba(239,68,68,.08);
+  border-color: #ef4444;
+}
+.btn-logout-google:focus-visible {
+  outline: 2px solid #3E78B2;
+  outline-offset: 2px;
+}
+.btn-logout-google:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+/* HP ≤430px: tombol lebih ringkas */
+@media (max-width: 430px) {
+  .btn-logout-google {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
