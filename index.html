@@ -65,6 +65,7 @@
     <link rel="stylesheet" href="admin.css" />
     <link rel="stylesheet" href="theme-v2.css" />
     <link rel="stylesheet" href="search-overlay.css" />
+    <link rel="stylesheet" href="mobile.css" />
   </head>
 
   <body>
@@ -186,11 +187,11 @@
             </p>
             <div class="hero-usps">
               <div class="hero-usp"><span>⚡</span> Harga Kompetitif</div>
-              <div class="hero-usp"><span>🚀</span> Proses Cepat</div>
-              <div class="hero-usp"><span>🤖</span> AI Assistant</div>
-              <div class="hero-usp"><span>📍</span> Cidahu, Jawa Barat</div>
-              <div class="hero-usp"><span>💳</span> Banyak Metode Bayar</div>
-              <div class="hero-usp"><span>📞</span> Respon via WhatsApp</div>
+              <div class="hero-usp"><span></span> Proses Cepat</div>
+              <div class="hero-usp"><span></span> AI Assistant</div>
+              <div class="hero-usp"><span></span> Cidahu, Jawa Barat</div>
+              <div class="hero-usp"><span></span> Banyak Metode Bayar</div>
+              <div class="hero-usp"><span></span> Respon via WhatsApp</div>
             </div>
             <div class="hero-ctas">
               <a href="#products" class="hero-cta-primary"
@@ -515,8 +516,8 @@
               src="./icon/chatbot-1.png"
               alt="Sadewa AI"
               class="chat-title-icon"
-              width="72"
-              height="72"
+              width="56"
+              height="56"
               loading="lazy"
               decoding="async"
             />
@@ -930,18 +931,18 @@
     <div id="helpModal" class="help-modal">
       <div class="help-container">
         <div class="help-header">
-          <h2 class="help-title">📚 Panduan Penggunaan</h2>
+          <h2 class="help-title"><img src="./icon/book-open.svg" alt="" class="help-title-icon" width="28" height="28" aria-hidden="true"> Panduan Penggunaan</h2>
           <button class="help-close" onclick="toggleHelpModal()">✕</button>
         </div>
         <div class="help-section">
-          <h3>👋 Selamat Datang!</h3>
+          <h3><img src="./icon/welcome.svg" alt="" class="help-title-icon" width="28" height="28" aria-hidden="true"> Selamat Datang!</h3>
           <p>
             Panduan ini membantu Anda berbelanja dengan mudah di Sadewa
             Elektronik.
           </p>
         </div>
         <div class="help-section">
-          <h3>🔍 Cara Mencari Produk</h3>
+          <h3><img src="./icon/tips.svg" alt="" class="help-tips-icon" width="20" height="20" aria-hidden="true"> Cara Mencari Produk</h3>
           <ol class="help-steps">
             <li class="help-step">
               <span class="help-step-number">1</span>
@@ -968,20 +969,20 @@
         <div class="help-section">
           <h3>🛒 Cara Berbelanja</h3>
           <div class="help-feature">
-            <div class="help-feature-title">🛒 Beli Sekarang</div>
+            <div class="help-feature-title">Beli Sekarang</div>
             <div class="help-feature-desc">
               Pilih produk → Pilih varian → Klik "Beli Sekarang"
             </div>
           </div>
           <div class="help-feature">
-            <div class="help-feature-title">🛍️ Keranjang</div>
+            <div class="help-feature-title"> Keranjang</div>
             <div class="help-feature-desc">
               Klik 🛒 di samping harga → Buka keranjang → Checkout
             </div>
           </div>
         </div>
         <div class="help-tips">
-          <div class="help-tips-title">💡 Tips</div>
+          <div class="help-tips-title"><img src="./icon/tips.svg" alt="" class="help-tips-icon" width="20" height="20" aria-hidden="true"> Tips</div>
           <ul>
             <li>Pilih varian sebelum tambah ke keranjang</li>
             <li>Simpan bukti transfer</li>
@@ -989,7 +990,7 @@
           </ul>
         </div>
         <div class="help-contact">
-          <h4>💬 Butuh Bantuan?</h4>
+          <h4><img src="./icon/info.svg" alt="" class="help-tips-icon" width="20" height="20" aria-hidden="true"> Butuh Bantuan?</h4>
           <p>
             Butuh video produk atau info tambahan? Klik tombol di bawah untuk
             chat langsung dengan kami.
@@ -1080,7 +1081,6 @@
           <div class="detail-actions">
             <button
               class="btn-add-cart-wide"
-              <!-- TODO: cek manual — id detailAddCartBtn tidak ditemukan di JS/CSS, mungkin dipakai test atau fitur mendatang -->
               id="detailAddCartBtn"
               onclick="addToCart(currentDetailProductId)"
             >
@@ -1097,7 +1097,6 @@
             </button>
             <button
               class="btn"
-              <!-- TODO: cek manual — id detailBuyBtn tidak ditemukan di JS/CSS -->
               id="detailBuyBtn"
               onclick="buyDirectly(currentDetailProductId)"
             >
@@ -1110,7 +1109,7 @@
 
     <div id="paymentModal" class="payment-modal">
       <div class="payment-container" <!-- TODO: cek manual — id checkoutContainer tidak ditemukan di JS/CSS -->
-              id="checkoutContainer">
+              <id="checkoutContainer">
         <div class="payment-header">
           <h2 class="payment-title" id="checkoutTitle">📍 Alamat Pengiriman</h2>
           <button class="payment-close" onclick="closePaymentModal()">✕</button>
@@ -1174,7 +1173,7 @@
           </div>
 
           <div class="form-group-payment ongkir-box" id="ongkirBoxWrap">
-            <label>🚚 Cek Ongkos Kirim</label>
+            <label><img src="./icon/truck.svg" alt="" class="help-tips-icon" width="20" height="20" aria-hidden="true"> Cek Ongkos Kirim</label>
             <div class="autocomplete-wrap">
               <input
                 type="text"
@@ -1730,7 +1729,7 @@
         </div>
         <div class="channel-choice-options">
           <div class="channel-option-btn" onclick="sendViaWhatsApp()">
-            <div class="channel-option-icon wa">💬</div>
+            <div class="channel-option-icon wa"></div>
             <div class="channel-option-info">
               <div class="channel-option-name">WhatsApp</div>
               <div class="channel-option-sub">

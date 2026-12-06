@@ -1,3 +1,4 @@
+/* ===== BASE & DESKTOP (semua ukuran) ===== */
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap');
 
     :root {
@@ -2649,6 +2650,8 @@
       align-items: start
     }
 
+/* ===== MOBILE: Admin panel (max-width: 900px, 720px, 480px) ===== */
+
     @media(max-width:900px) {
       .admin-grid {
         grid-template-columns: 1fr
@@ -3446,6 +3449,8 @@
       border-radius: 8px;
     }
 
+/* ===== MOBILE: Hero section (max-width: 900px) ===== */
+
     @media(max-width:900px) {
       .hero-inner {
         grid-template-columns: 1fr;
@@ -3565,6 +3570,8 @@
       user-select: none;
       text-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
     }
+
+/* ===== MOBILE: Pagination & base font (max-width: 600px) ===== */
 
     @media(max-width:600px) {
       .page-btn {
@@ -4167,6 +4174,8 @@
       display: flex;
     }
 
+/* ===== MOBILE: Chat page fullscreen (max-width: 600px) ===== */
+
     @media (max-width:600px) {
       .cp-msg {
         max-width: 82%;
@@ -4320,7 +4329,7 @@
 }
 
 .help-title {
-  font-size: 2rem;
+  font-size: 2.0rem;
   font-weight: 900;
   color: #ffc107;
   margin: 0;
@@ -4495,6 +4504,8 @@
   transform: translateY(-3px);
   box-shadow: 0 10px 30px rgba(37, 211, 102, 0.4);
 }
+
+/* ===== MOBILE: Help modal (max-width: 600px, 380px) ===== */
 
 @media (max-width: 600px) {
   .help-btn { bottom: 80px; right: 14px; }
