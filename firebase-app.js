@@ -29,13 +29,13 @@ window.loginWithGoogle = async function () {
     const result = await signInWithPopup(auth, googleProvider);
     console.log("Login berhasil:", result.user);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast(`✅ Login berhasil sebagai ${result.user.email}`);
+      window.showBuyerToast(`Login berhasil sebagai ${result.user.email}`);
     }
   } catch (err) {
     console.error("Login gagal:", err);
     if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
       if (typeof window.showBuyerToast === 'function') {
-        window.showBuyerToast('❌ Login Google gagal, silakan coba lagi', true);
+        window.showBuyerToast('Login Google gagal, silakan coba lagi', true);
       }
     }
   }
@@ -101,12 +101,12 @@ window.logoutGoogle = async function () {
 
     await signOut(auth);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('👋 Anda telah keluar.');
+      window.showBuyerToast('Anda telah keluar.');
     }
   } catch (err) {
     console.error('logoutGoogle error:', err);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('❌ Gagal keluar, coba lagi.', true);
+      window.showBuyerToast('Gagal keluar, coba lagi.', true);
     }
   } finally {
     if (btn) { btn.disabled = false; }
@@ -149,7 +149,7 @@ function requireBuyerLogin() {
     currentUser.providerData.some(p => p.providerId === 'google.com'));
   if (!isGoogleBuyer) {
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('🔒 Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi', true);
+      window.showBuyerToast('Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi', true);
     } else {
       alert('Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi');
     }
@@ -406,12 +406,12 @@ async function _initCloudCart(uid) {
     try { localStorage.removeItem(CART_LOCAL_KEY); } catch {}
     try { localStorage.removeItem(_cartCloudKey(uid) + ':dirty'); } catch {}
     if (hadGuest && typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('🛒 Keranjang Anda digabung dengan keranjang akun.');
+      window.showBuyerToast('Keranjang Anda digabung dengan keranjang akun.');
     }
   } catch (e) {
     console.warn('_initCloudCart merge setDoc:', e);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('⚠️ Gagal sinkronisasi keranjang. Item lokal tetap ada.', true);
+      window.showBuyerToast('Gagal sinkronisasi keranjang. Item lokal tetap ada.', true);
     }
   }
 
@@ -441,7 +441,7 @@ function _startCloudCartListener(uid) {
       if (cartModal && cartModal.classList.contains('active')) {
         renderCart();
         if (typeof window.showBuyerToast === 'function') {
-          window.showBuyerToast('🔄 Keranjang diperbarui dari perangkat lain.');
+          window.showBuyerToast('Keranjang diperbarui dari perangkat lain.');
         }
       }
     }
@@ -547,13 +547,13 @@ function renderCart() {
   container.innerHTML = cartItems.map((item, index) => {
     const media = item.media && item.media.startsWith('data:image')
       ? `<img src="${item.media}" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:12px;">`
-      : `<div style="width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-right:12px;">${item.media || '⚡'}</div>`;
+      :`<div style="width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-right:12px;">${item.media ||''}</div>`;
     return `<div class="cart-item">
       <div class="cart-item-header">
         <div style="display:flex;align-items:center;flex:1;">${media}
           <div><div class="cart-item-name">${item.name}</div>${item.variant ? `<div class="cart-item-variant">Varian: ${item.variant}</div>` : ''}</div>
         </div>
-        <button class="cart-item-remove" onclick="removeFromCart(${index})">🗑️</button>
+        <button class="cart-item-remove"onclick="removeFromCart(${index})"></button>
       </div>
       <div class="cart-item-footer">
         <div class="cart-item-quantity">
@@ -628,7 +628,7 @@ window.openPaymentModal = function () {
   document.getElementById('checkoutStep1').style.display = 'block';
   document.getElementById('checkoutStep2').style.display = 'none';
   document.getElementById('paymentActionContainer').style.display = 'none';
-  document.getElementById('checkoutTitle').innerHTML = '📍 Alamat Pengiriman';
+  document.getElementById('checkoutTitle').innerHTML = 'Alamat Pengiriman';
   const modal = document.getElementById('paymentModal');
   const wasActive = modal.classList.contains('active');
   modal.classList.add('active');
@@ -647,14 +647,14 @@ window.goToPaymentStep = function () {
   document.getElementById('checkoutStep1').style.display = 'none';
   document.getElementById('checkoutStep2').style.display = 'block';
   document.getElementById('paymentActionContainer').style.display = 'block';
-  document.getElementById('checkoutTitle').innerHTML = '💳 Pembayaran';
+  document.getElementById('checkoutTitle').innerHTML = 'Pembayaran';
 };
 
 window.goToAddressStep = function () {
   document.getElementById('checkoutStep2').style.display = 'none';
   document.getElementById('paymentActionContainer').style.display = 'none';
   document.getElementById('checkoutStep1').style.display = 'block';
-  document.getElementById('checkoutTitle').innerHTML = '📍 Alamat Pengiriman';
+  document.getElementById('checkoutTitle').innerHTML = 'Alamat Pengiriman';
 };
 
 function resetPaymentForm() {
@@ -852,13 +852,13 @@ function sendPaymentToWhatsApp(invoiceNumber) {
   const shipAddress = document.getElementById('shipAddress').value.trim();
   const shipDetail = document.getElementById('shipDetail').value.trim();
   const shipNote = document.getElementById('shipNote').value.trim();
-  let message = '💳 *PESANAN BARU (SADEWA ELEKTRONIK)*\n';
+  let message = '*PESANAN BARU (SADEWA ELEKTRONIK)*\n';
   if (invoiceNumber) message += `No. Invoice: ${invoiceNumber}\n`;
-  message += '━━━━━━━━━━━━━━━━━━━━\n\n*📍 Alamat Pengiriman:*\n';
+  message +='━━━━━━━━━━━━━━━━━━━━\n\n* Alamat Pengiriman:*\n';
   message += `Nama: ${shipName}\nNo. HP: ${shipPhone}\nProv/Kota/Kec: ${shipRegion}\nAlamat Lengkap:\n${shipAddress}\n`;
   if (shipDetail) message += `Patokan: ${shipDetail}\n`;
   if (shipNote) message += `Catatan Kurir: ${shipNote}\n`;
-  message += '\n━━━━━━━━━━━━━━━━━━━━\n*📦 Detail Pesanan:*\n';
+  message +='\n━━━━━━━━━━━━━━━━━━━━\n* Detail Pesanan:*\n';
   const items = window.isBuyNowMode ? (window.tempBuyNowCart || []) : cartItems;
   items.forEach((item, i) => {
     message += `${i + 1}. ${item.name}`;
@@ -868,19 +868,18 @@ function sendPaymentToWhatsApp(invoiceNumber) {
   const subtotal = items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
   const shipping = window._sadewaShippingCost;
   if (shipping && shipping.cost > 0) {
-    message += `\n*🚚 Pengiriman:*\n${shipping.courier} - ${shipping.service}\nTujuan: ${shipping.destinationLabel}\nOngkir: Rp ${shipping.cost.toLocaleString('id-ID')}\n`;
+    message +=`\n* Pengiriman:*\n${shipping.courier} - ${shipping.service}\nTujuan: ${shipping.destinationLabel}\nOngkir: Rp ${shipping.cost.toLocaleString('id-ID')}\n`;
   }
   const total = subtotal + (shipping && shipping.cost > 0 ? shipping.cost : 0);
   message += `━━━━━━━━━━━━━━━━━━━━\n*Total: Rp ${total.toLocaleString('id-ID')}*\n\n*Metode Pembayaran:*\n`;
-  if (selectedPaymentMethod === 'bank') message += `🏦 Transfer ${((_sadewaPaymentSettings && _sadewaPaymentSettings.banks[selectedPaymentProvider]) || DEFAULT_PAYMENT_SETTINGS.banks[selectedPaymentProvider])?.bankName || ''}\nNama: ${document.getElementById('senderName').value}\n`;
-  else if (selectedPaymentMethod === 'ewallet') message += `📱 ${selectedPaymentProvider.toUpperCase()}\nNomor: ${document.getElementById('ewalletPhone').value}\nNama: ${document.getElementById('ewalletName').value}\n`;
-  else if (selectedPaymentMethod === 'qris') message += `📲 QRIS\nNama: ${document.getElementById('qrisName').value || '-'}\n`;
-  message += '\n━━━━━━━━━━━━━━━━━━━━\n🙏 Terima kasih berbelanja di Sadewa Elektronik!';
+  if (selectedPaymentMethod === 'bank') message += `Transfer ${((_sadewaPaymentSettings && _sadewaPaymentSettings.banks[selectedPaymentProvider]) || DEFAULT_PAYMENT_SETTINGS.banks[selectedPaymentProvider])?.bankName || ''}\nNama: ${document.getElementById('senderName').value}\n`;
+  else if (selectedPaymentMethod === 'ewallet') message += `${selectedPaymentProvider.toUpperCase()}\nNomor: ${document.getElementById('ewalletPhone').value}\nNama: ${document.getElementById('ewalletName').value}\n`;
+  else if (selectedPaymentMethod === 'qris') message += `QRIS\nNama: ${document.getElementById('qrisName').value || '-'}\n`;
+  message +='\n━━━━━━━━━━━━━━━━━━━━\n Terima kasih berbelanja di Sadewa Elektronik!';
   window.open(`https://wa.me/6285872189172?text=${encodeURIComponent(message)}`, '_blank');
 }
 
 window.checkoutWithPayment = function () {
-  if (cartItems.length === 0) { alert('Keranjang Anda masih kosong!'); return; }
   window.isBuyNowMode = false; window.tempBuyNowCart = [];
   window.toggleCart();
   window.openPaymentModal();
@@ -1002,7 +1001,7 @@ function _renderSearchSuggest(rawQuery) {
   box.innerHTML = _searchSuggestItems.map((p, i) => {
     const thumb = (p.media && p.media.startsWith('data:image'))
       ? `<img src="${p.media}" alt="${p.name}">`
-      : `<span class="search-suggest-emoji">${p.media || '⚡'}</span>`;
+      : `<span class="search-suggest-emoji">${p.media || ''}</span>`;
     const price = p.displayPrice || `Rp ${(p.price || 0).toLocaleString('id-ID')}`;
     return `
       <div class="search-suggest-item" data-idx="${i}" data-id="${p.id}">
@@ -1111,7 +1110,7 @@ window.renderProducts = function () {
   grid.innerHTML = paginatedList.map(p => {
     const mediaContent = p.media && p.media.startsWith('data:image')
       ? `<img src="${p.media}" style="width:100%;height:100%;object-fit:cover;">`
-      : `<div style="font-size:5rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || '⚡'}</div>`;
+      : `<div style="font-size:5rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || ''}</div>`;
     const priceToShow = p.displayPrice || `Rp ${p.price.toLocaleString('id-ID')}`;
     const descFull = p.description || '';
     const descIsLong = descFull.length > 60;
@@ -1124,7 +1123,7 @@ window.renderProducts = function () {
     return `<div class="product-card" onclick="openProductDetail('${p.id}')" style="cursor:pointer;">
       <div class="product-image" id="productImg-${p.id}" style="height:200px;overflow:hidden;position:relative;">
         ${mediaContent}
-        ${p.video && p.video.startsWith('data:video') ? '<div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.7);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;z-index:5;">🎬 Video</div>' : ''}
+        ${p.video && p.video.startsWith('data:video') ?'<div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.7);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;z-index:5;"> Video</div>':''}
       </div>
       <div class="product-info">
         <h3 class="product-title">${p.name}</h3>
@@ -1181,7 +1180,7 @@ window.currentDetailProductId = null;
 
 function _detailVariantOptions(product) {
   const opts = [];
-  if (product.video && product.video.startsWith('data:video')) opts.push('🎬 Video Produk');
+  if (product.video && product.video.startsWith('data:video')) opts.push('Video Produk');
   if (product.variantPrices && Object.keys(product.variantPrices).length > 0) opts.push(...Object.keys(product.variantPrices));
   else opts.push(...getVariantOptions(product.category));
   return opts;
@@ -1211,7 +1210,7 @@ window.openProductDetail = function (productId) {
 
   function showMedia(item) {
     if (!item) {
-      mainView.innerHTML = `<div style="font-size:6rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || '⚡'}</div>`;
+      mainView.innerHTML = `<div style="font-size:6rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || ''}</div>`;
       return;
     }
     mainView.innerHTML = item.type === 'video'
@@ -1258,7 +1257,7 @@ window.closeProductDetail = function () {
 
 function _resolveVariant(product, variantFromModal) {
   let variantOptions = [];
-  if (product.video && product.video.startsWith('data:video')) variantOptions.push('🎬 Video Produk');
+  if (product.video && product.video.startsWith('data:video')) variantOptions.push('Video Produk');
   if (product.variantPrices && Object.keys(product.variantPrices).length > 0)
     variantOptions.push(...Object.keys(product.variantPrices));
   else {
@@ -1276,7 +1275,7 @@ function _resolveVariant(product, variantFromModal) {
   let itemMedia = product.media;
   if (selectedVariant && product.variantImages && product.variantImages[selectedVariant])
     itemMedia = product.variantImages[selectedVariant];
-  else if (selectedVariant === '🎬 Video Produk' && product.video)
+  else if (selectedVariant === 'Video Produk' && product.video)
     itemMedia = product.video;
   return { selectedVariant, finalPrice, itemMedia };
 }
@@ -1325,7 +1324,7 @@ window.addToCart = function (productId, variantFromModal) {
   else cartItems.push({ id: productId, name: product.name, price: finalPrice, variant: selectedVariant, quantity: 1, media: itemMedia });
   saveCartToStorage(); updateCartBadge(); renderCart();
   playAddToCartSound();
-  window.showBuyerToast(`✅ ${product.name}${selectedVariant ? ' (' + selectedVariant + ')' : ''} ditambahkan ke keranjang`);
+  window.showBuyerToast(`${product.name}${selectedVariant ? ' (' + selectedVariant + ')' : ''} ditambahkan ke keranjang`);
 };
 
 window.buyDirectly = function (productId, variantFromModal) {
@@ -1365,7 +1364,7 @@ window.handleLogin = async function () {
   const user = document.getElementById('loginUsername').value.trim();
   const pass = document.getElementById('loginPassword').value;
   const loginBtn = document.querySelector('.btn-login');
-  if (!user || !pass) { alert('⚠️ Silakan isi username dan password!'); return; }
+  if (!user || !pass) { alert('Silakan isi username dan password!'); return; }
   if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = '⏳ Memverifikasi...'; }
   try {
     // [PATCH KEAMANAN] Satu-satunya jalur login sekarang Firebase Authentication.
@@ -1383,11 +1382,11 @@ window.handleLogin = async function () {
       renderAdminProductList();
       updateAdminStats();
       window.loadAdminOrders();
-      showAdminNotif('✅ Login berhasil');
+      showAdminNotif('Login berhasil');
     }
   } catch (error) {
     console.error('handleLogin:', error);
-    showAdminNotif('❌ Username atau password salah!', true);
+    showAdminNotif('Username atau password salah!', true);
   } finally {
     if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = 'Masuk'; }
   }
@@ -1400,7 +1399,7 @@ window.adminLogout = async function () {
     document.getElementById('adminPage').classList.remove('active');
     document.getElementById('mainWebsite').classList.add('active');
     window.resetAdminForm();
-    showAdminNotif('👋 Logout berhasil');
+    showAdminNotif('Logout berhasil');
   } catch (error) {
     adminAuthenticated = false;
     document.getElementById('adminPage').classList.remove('active');
@@ -1438,11 +1437,11 @@ window.renderAdminProductList = function () {
   });
   document.getElementById('productCountLabel').textContent = list.length;
   const container = document.getElementById('adminProductList');
-  if (!list.length) { container.innerHTML = '<div class="admin-empty-state"><div class="admin-empty-icon">📦</div><p>Tidak ada produk.</p></div>'; return; }
+  if (!list.length) { container.innerHTML ='<div class="admin-empty-state"><div class="admin-empty-icon"></div><p>Tidak ada produk.</p></div>'; return; }
   container.innerHTML = list.map(p => {
     const thumb = p.media && p.media.startsWith('data:image')
       ? `<div class="admin-product-thumb"><img src="${p.media}" alt="${p.name}"></div>`
-      : `<div class="admin-product-thumb" style="background:var(--surface2);">${p.media || '⚡'}</div>`;
+      : `<div class="admin-product-thumb" style="background:var(--surface2);">${p.media || ''}</div>`;
     const varCount = p.variantPrices ? Object.keys(p.variantPrices).length : 0;
     return `<div class="admin-product-item">${thumb}
       <div class="admin-product-meta">
@@ -1451,8 +1450,8 @@ window.renderAdminProductList = function () {
       </div>
       <div class="admin-product-price">Rp ${p.price.toLocaleString('id-ID')}</div>
       <div class="admin-product-actions">
-        <button class="admin-btn-edit" onclick="editProduct('${p.id}')">✏️ Edit</button>
-        <button class="admin-btn-danger" onclick="deleteProduct('${p.id}','${p.name.replace(/'/g, "\\'")}')">🗑️</button>
+        <button class="admin-btn-edit"onclick="editProduct('${p.id}')"> Edit</button>
+        <button class="admin-btn-danger"onclick="deleteProduct('${p.id}','${p.name.replace(/'/g,"\\'")}')"></button>
       </div>
     </div>`;
   }).join('');
@@ -1472,7 +1471,7 @@ window.addVariantRow = function () {
   div.innerHTML = `
     <div class="variant-block-header">
       <span class="variant-block-name">Varian #${variantCounter}</span>
-      <button type="button" class="admin-btn-danger" onclick="removeVariantRow('${id}')">✕ Hapus</button>
+      <button type="button"class="admin-btn-danger"onclick="removeVariantRow('${id}')"> Hapus</button>
     </div>
     <div class="admin-form-row">
       <div>
@@ -1484,13 +1483,13 @@ window.addVariantRow = function () {
         <input type="text" id="vprice_${id}" placeholder="15.000" inputmode="numeric" oninput="formatRupiahInput(this)">
       </div>
     </div>
-    <div class="variant-img-label">📷 Gambar Varian (opsional)</div>
+    <div class="variant-img-label"> Gambar Varian (opsional)</div>
     <div class="variant-img-upload-row">
-      <div class="variant-img-preview" id="vimgpreview_${id}">🖼️</div>
+      <div class="variant-img-preview"id="vimgpreview_${id}"></div>
       <div style="flex:1;">
         <input type="file" id="vimg_${id}" accept="image/*" style="display:none;" onchange="previewVariantImage('${id}',this)">
-        <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.78rem;" onclick="document.getElementById('vimg_${id}').click()">📁 Upload Gambar Varian</button>
-        <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;border-color:rgba(239,68,68,0.3);" onclick="clearVariantImage('${id}')">✕ Hapus Gambar</button>
+        <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.78rem;"onclick="document.getElementById('vimg_${id}').click()"> Upload Gambar Varian</button>
+        <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"onclick="clearVariantImage('${id}')"> Hapus Gambar</button>
       </div>
     </div>`;
   document.getElementById('variantList').appendChild(div);
@@ -1543,8 +1542,8 @@ window.compressImage = function (base64String, callback, maxW = MAX_IMAGE_WIDTH,
 window.previewMainImage = function (input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
-  if (file.size > MAX_FILE_SIZE) { showAdminNotif('❌ File terlalu besar!', true); input.value = ''; return; }
-  if (!file.type.startsWith('image/')) { showAdminNotif('❌ File harus berupa gambar!', true); input.value = ''; return; }
+  if (file.size > MAX_FILE_SIZE) { showAdminNotif('File terlalu besar!', true); input.value = ''; return; }
+  if (!file.type.startsWith('image/')) { showAdminNotif('File harus berupa gambar!', true); input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = e => {
     const box = document.getElementById('mainImgPreviewBox');
@@ -1552,10 +1551,10 @@ window.previewMainImage = function (input) {
     window.compressImage(e.target.result, compressed => {
       mainImageBase64 = compressed;
       document.getElementById('mainImgPreviewBox').innerHTML = `<img src="${compressed}" style="width:100%;height:100%;object-fit:cover;">`;
-      showAdminNotif(`✅ Gambar berhasil dimuat!`);
+      showAdminNotif('Gambar berhasil dimuat!');
     });
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca file!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca file!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
@@ -1563,7 +1562,7 @@ window.previewVariantImage = function (id, input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
   if (file.size > MAX_FILE_SIZE || !file.type.startsWith('image/')) {
-    showAdminNotif('❌ File tidak valid!', true); input.value = ''; return;
+    showAdminNotif('File tidak valid!', true); input.value = ''; return;
   }
   const reader = new FileReader();
   reader.onload = e => {
@@ -1571,17 +1570,17 @@ window.previewVariantImage = function (id, input) {
       variantImages[id] = compressed;
       const prev = document.getElementById('vimgpreview_' + id);
       if (prev) prev.innerHTML = `<img src="${compressed}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">`;
-      showAdminNotif('✅ Gambar varian dimuat!');
+      showAdminNotif('Gambar varian dimuat!');
     });
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca file!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca file!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
 window.clearVariantImage = function (id) {
   delete variantImages[id];
   const prev = document.getElementById('vimgpreview_' + id);
-  if (prev) prev.innerHTML = '🖼️';
+  if (prev) prev.innerHTML ='';
   const input = document.getElementById('vimg_' + id);
   if (input) input.value = '';
 };
@@ -1589,8 +1588,8 @@ window.clearVariantImage = function (id) {
 window.previewMainVideo = function (input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
-  if (file.size > MAX_FILE_SIZE) { showAdminNotif(`❌ File terlalu besar!`, true); input.value = ''; return; }
-  if (!file.type.startsWith('video/')) { showAdminNotif('❌ Harus berupa video!', true); input.value = ''; return; }
+  if (file.size > MAX_FILE_SIZE) { showAdminNotif(`File terlalu besar!`, true); input.value =''; return; }
+  if (!file.type.startsWith('video/')) { showAdminNotif('Harus berupa video!', true); input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = e => {
     mainVideoBase64 = e.target.result;
@@ -1603,18 +1602,18 @@ window.previewMainVideo = function (input) {
         <div style="position:absolute;top:5px;right:5px;background:rgba(0,0,0,0.7);color:#fff;padding:3px 8px;border-radius:4px;font-size:0.75rem;">${sizeMB}MB</div>
       </div>`;
     document.getElementById('clearVideoBtn').style.display = 'block';
-    showAdminNotif(`✅ Video berhasil dimuat! (${sizeMB}MB)`);
+    showAdminNotif(`Video berhasil dimuat! (${sizeMB}MB)`);
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca video!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca video!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
 window.clearMainVideo = function () {
   mainVideoBase64 = '';
-  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">🎬<br>Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
+  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
   document.getElementById('adminMainVideo').value = '';
   document.getElementById('clearVideoBtn').style.display = 'none';
-  showAdminNotif('🗑️ Video dihapus');
+  showAdminNotif('Video dihapus');
 };
 
 window.saveProduct = async function () {
@@ -1627,20 +1626,20 @@ window.saveProduct = async function () {
   const emoji = document.getElementById('adminEmoji').value.trim();
   const editId = document.getElementById('editProductId').value;
   const saveBtn = document.querySelector('[onclick="saveProduct()"]');
-  if (!name) { showAdminNotif('❌ Nama produk wajib diisi!', true); return; }
-  if (!category) { showAdminNotif('❌ Kategori wajib dipilih!', true); return; }
-  if (!price || price <= 0) { showAdminNotif('❌ Harga harus lebih dari 0!', true); return; }
-  if (!adminAuthenticated) { showAdminNotif('❌ Login sebagai admin terlebih dahulu!', true); return; }
+  if (!name) { showAdminNotif('Nama produk wajib diisi!', true); return; }
+  if (!category) { showAdminNotif('Kategori wajib dipilih!', true); return; }
+  if (!price || price <= 0) { showAdminNotif('Harga harus lebih dari 0!', true); return; }
+  if (!adminAuthenticated) { showAdminNotif('Login sebagai admin terlebih dahulu!', true); return; }
   const hasVar = document.getElementById('hasVariants').checked;
   let variantPrices = {}, variantImgsData = {};
   if (hasVar) {
     const collected = collectVariants();
     variantPrices = collected.variantPrices; variantImgsData = collected.variantImages;
-    if (!Object.keys(variantPrices).length) { showAdminNotif('❌ Tambahkan minimal 1 varian!', true); return; }
+    if (!Object.keys(variantPrices).length) { showAdminNotif('Tambahkan minimal 1 varian!', true); return; }
   }
   const data = {
     name, category, price, stock, description: desc,
-    displayPrice: displayPrice || '', media: mainImageBase64 || emoji || '⚡',
+    displayPrice: displayPrice ||'', media: mainImageBase64 || emoji ||'',
     video: mainVideoBase64 || '',
     variantPrices: hasVar ? variantPrices : {},
     variantImages: hasVar ? variantImgsData : {},
@@ -1648,17 +1647,17 @@ window.saveProduct = async function () {
   };
   try {
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Menyimpan...'; }
-    if (editId) { await updateDoc(doc(db, 'sadewaProducts', editId), data); showAdminNotif('✅ Produk diperbarui!'); }
-    else { data.createdAt = serverTimestamp(); data.createdBy = currentUser?.uid || 'system'; await addDoc(prodCol, data); showAdminNotif('✅ Produk ditambahkan!'); }
+    if (editId) { await updateDoc(doc(db, 'sadewaProducts', editId), data); showAdminNotif('Produk diperbarui!'); }
+    else { data.createdAt = serverTimestamp(); data.createdBy = currentUser?.uid || 'system'; await addDoc(prodCol, data); showAdminNotif('Produk ditambahkan!'); }
     window.resetAdminForm();
   } catch (e) {
-    let msg = '❌ Gagal menyimpan produk!\n';
-    if (e.code === 'permission-denied') msg += '🔒 Cek Firestore Rules di Firebase Console.';
-    else if (e.code === 'unavailable') msg += '📡 Periksa koneksi internet Anda.';
+    let msg = 'Gagal menyimpan produk!\n';
+    if (e.code === 'permission-denied') msg += 'Cek Firestore Rules di Firebase Console.';
+    else if (e.code === 'unavailable') msg += 'Periksa koneksi internet Anda.';
     else msg += e.message || 'Error tidak diketahui';
     showAdminNotif(msg, true);
   } finally {
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Simpan Produk'; }
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Simpan Produk'; }
   }
 };
 
@@ -1680,12 +1679,12 @@ window.editProduct = function (productId) {
   } else {
     mainImageBase64 = '';
     document.getElementById('adminEmoji').value = p.media || '';
-    document.getElementById('mainImgPreviewBox').innerHTML = `<div class="placeholder-text">🖼️<br>Klik untuk upload gambar</div>`;
+    document.getElementById('mainImgPreviewBox').innerHTML =`<div class="placeholder-text"><br>Klik untuk upload gambar</div>`;
   }
   if (p.video?.startsWith('data:video')) {
     mainVideoBase64 = p.video;
     const videoSize = (p.video.length / (1024 * 1024)).toFixed(2);
-    document.getElementById('mainVideoPreviewBox').innerHTML = `<video controls style="width:100%;height:100%;border-radius:6px;"><source src="${p.video}" type="video/mp4"></video><div style="margin-top:0.3rem;font-size:0.8rem;color:var(--gray);">📹 ${videoSize}MB</div>`;
+    document.getElementById('mainVideoPreviewBox').innerHTML =`<video controls style="width:100%;height:100%;border-radius:6px;"><source src="${p.video}"type="video/mp4"></video><div style="margin-top:0.3rem;font-size:0.8rem;color:var(--gray);"> ${videoSize}MB</div>`;
     document.getElementById('clearVideoBtn').style.display = 'block';
   }
   if (p.variantPrices && Object.keys(p.variantPrices).length > 0) {
@@ -1702,38 +1701,38 @@ window.editProduct = function (productId) {
       div.innerHTML = `
         <div class="variant-block-header">
           <span class="variant-block-name">${vname}</span>
-          <button type="button" class="admin-btn-danger" onclick="removeVariantRow('${id}')">✕ Hapus</button>
+          <button type="button"class="admin-btn-danger"onclick="removeVariantRow('${id}')"> Hapus</button>
         </div>
         <div class="admin-form-row">
           <div><div class="variant-row-label">Nama Varian</div><input type="text" id="vname_${id}" value="${vname}" oninput="updateVariantLabel('${id}',this.value)"></div>
           <div><div class="variant-row-label">Harga (Rp)</div><input type="text" id="vprice_${id}" value="${vprice ? vprice.toLocaleString('id-ID') : ''}" inputmode="numeric" oninput="formatRupiahInput(this)"></div>
         </div>
-        <div class="variant-img-label">📷 Gambar Varian</div>
+        <div class="variant-img-label"> Gambar Varian</div>
         <div class="variant-img-upload-row">
-          <div class="variant-img-preview" id="vimgpreview_${id}">${existingImg ? `<img src="${existingImg}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">` : '🖼️'}</div>
+          <div class="variant-img-preview"id="vimgpreview_${id}">${existingImg ?`<img src="${existingImg}"style="width:100%;height:100%;object-fit:cover;border-radius:6px;">`:''}</div>
           <div style="flex:1;">
             <input type="file" id="vimg_${id}" accept="image/*" style="display:none;" onchange="previewVariantImage('${id}',this)">
-            <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.78rem;" onclick="document.getElementById('vimg_${id}').click()">📁 Upload</button>
-            <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;" onclick="clearVariantImage('${id}')">✕ Hapus</button>
+            <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.78rem;"onclick="document.getElementById('vimg_${id}').click()"> Upload</button>
+            <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;"onclick="clearVariantImage('${id}')"> Hapus</button>
           </div>
         </div>`;
       document.getElementById('variantList').appendChild(div);
     });
   }
-  document.getElementById('formCardTitle').textContent = '✏️ Edit Produk';
+  document.getElementById('formCardTitle').textContent ='Edit Produk';
   document.getElementById('formResetBtn').style.display = 'block';
   document.querySelector('.admin-grid')?.scrollIntoView({ behavior: 'smooth' });
 };
 
 window.deleteProduct = async function (productId, productName) {
-  if (!adminAuthenticated) { showAdminNotif('❌ Login sebagai admin!', true); return; }
+  if (!adminAuthenticated) { showAdminNotif('Login sebagai admin!', true); return; }
   if (!confirm(`Hapus produk "${productName}"?\n\nTidak dapat dibatalkan.`)) return;
   try {
     await deleteDoc(doc(db, 'sadewaProducts', productId));
-    showAdminNotif('🗑️ Produk dihapus!');
+    showAdminNotif('Produk dihapus!');
   } catch (e) {
-    let msg = '❌ Gagal menghapus!\n';
-    if (e.code === 'permission-denied') msg += '🔒 Cek Firestore Rules.';
+    let msg = 'Gagal menghapus!\n';
+    if (e.code === 'permission-denied') msg += 'Cek Firestore Rules.';
     else msg += e.message || 'Error tidak diketahui';
     showAdminNotif(msg, true);
   }
@@ -1745,19 +1744,19 @@ window.resetAdminForm = function (silent) {
     if (el) el.value = '';
   });
   mainImageBase64 = ''; mainVideoBase64 = ''; variantImages = {}; variantCounter = 0;
-  document.getElementById('mainImgPreviewBox').innerHTML = '<div class="placeholder-text">🖼️<br>Klik untuk upload gambar</div>';
-  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">🎬<br>Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
+  document.getElementById('mainImgPreviewBox').innerHTML ='<div class="placeholder-text"><br>Klik untuk upload gambar</div>';
+  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
   document.getElementById('clearVideoBtn').style.display = 'none';
   document.getElementById('hasVariants').checked = false;
   document.getElementById('variantManagerSection').style.display = 'none';
   document.getElementById('variantList').innerHTML = '';
-  document.getElementById('formCardTitle').textContent = '➕ Tambah Produk Baru';
+  document.getElementById('formCardTitle').textContent = 'Tambah Produk Baru';
   document.getElementById('formResetBtn').style.display = 'none';
-  if (!silent) showAdminNotif('🔄 Form direset.');
+  if (!silent) showAdminNotif('Form direset.');
 };
 
 window.handleCategoryChange = function () {
-  const catEmojiMap = { 'Lampu': '💡', 'Kipas Angin': '💨', 'Kabel': '🔌', 'Saklar': '🎛️', 'Antena': '📡', 'Stopkontak': '🔋', 'Lainnya': '📦' };
+  const catEmojiMap = {'Lampu':'','Kipas Angin':'','Kabel':'','Saklar':'','Antena':'','Stopkontak':'','Lainnya':''};
   const cat = document.getElementById('adminCategory').value;
   const emojiInput = document.getElementById('adminEmoji');
   if (cat && catEmojiMap[cat] && !emojiInput.value) emojiInput.value = catEmojiMap[cat];
@@ -2066,8 +2065,8 @@ window.exportOrdersToCSV = function (overrideStatus, filenameTag) {
 
   if (!orders.length) {
     const msg = skippedCount > 0
-      ? `⚠️ Tidak ada pelanggan valid untuk di-export (${skippedCount} order lama dilewati karena belum ada data login Google)`
-      : '⚠️ Tidak ada data untuk di-export';
+      ?`Tidak ada pelanggan valid untuk di-export (${skippedCount} order lama dilewati karena belum ada data login Google)`
+      :'Tidak ada data untuk di-export';
     if (typeof window.showAdminNotif === 'function') showAdminNotif(msg, true);
     else alert(msg);
     return;
@@ -2115,7 +2114,7 @@ window.exportOrdersToCSV = function (overrideStatus, filenameTag) {
 
   if (typeof window.showAdminNotif === 'function') {
     const extra = skippedCount > 0 ? ` (${skippedCount} order lama dilewati)` : '';
-    showAdminNotif(`✅ ${orders.length} data pelanggan berhasil di-export${extra}`);
+    showAdminNotif(`${orders.length} data pelanggan berhasil di-export${extra}`);
   }
 };
 
@@ -2230,10 +2229,10 @@ function _buildOrderCard(order) {
     `<div class="bcw-order-card-item">• ${_esc(i.name)}${i.variant ? ` (${_esc(i.variant)})` : ''} ×${i.qty} — Rp ${Number(i.price).toLocaleString('id-ID')}</div>`
   ).join('');
   return `<div class="bcw-order-card">
-    <div class="bcw-order-card-title">🧾 Detail Pesanan</div>
+    <div class="bcw-order-card-title"> Detail Pesanan</div>
     ${items}
     <div class="bcw-order-card-total">Total: Rp ${Number(order.total).toLocaleString('id-ID')}</div>
-    <div class="bcw-order-status">✅ Pesanan Dikonfirmasi</div>
+    <div class="bcw-order-status"> Pesanan Dikonfirmasi</div>
   </div>`;
 }
 
@@ -2385,12 +2384,12 @@ window.afterPaymentSuccessChat = async function (items, total, method) {
     _setBuyerName(name);
     const ownerUid = await _getChatOwnerUid();
     const chatMeta2 = { sessionId: sid, buyerName: name, buyerPhone: phone,
-      lastMessage: '🧾 Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(),
+      lastMessage: 'Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(),
       adminUnread: increment(2), updatedAt: serverTimestamp() };
     if (ownerUid) chatMeta2.ownerUid = ownerUid;
     await setDoc(doc(db, 'sadewaChats', sid), chatMeta2, { merge: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { sender: 'buyer', senderName: name, orderCard: { items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })), total, method }, text: '🧾 Pesanan baru dikonfirmasi', createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { text: `📍 Alamat: ${name}\n📱 HP: ${phone}\n🏠 ${addr}`, sender: 'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { sender: 'buyer', senderName: name, orderCard: { items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })), total, method }, text: 'Pesanan baru dikonfirmasi', createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    await addDoc(collection(db,'sadewaChats', sid,'messages'), { text:`Alamat: ${name}\nHP: ${phone}\n ${addr}`, sender:'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
     _listenBuyerMsgs(sid);
     const chatBtn = document.getElementById('chatBubbleBtn');
     if (chatBtn) chatBtn.style.display = 'flex';
@@ -2425,7 +2424,7 @@ window.filterConversations = function () {
 function _renderConvList(convs) {
   const list = document.getElementById('acpConvList');
   if (!list) return;
-  if (!convs?.length) { list.innerHTML = `<div class="acp-empty-state"><div class="acp-empty-icon">💬</div><p style="font-size:.875rem;">Belum ada percakapan</p></div>`; return; }
+  if (!convs?.length) { list.innerHTML =`<div class="acp-empty-state"><div class="acp-empty-icon"></div><p style="font-size:.875rem;">Belum ada percakapan</p></div>`; return; }
   list.innerHTML = convs.map(c => {
     const active = c.id === _acpActiveConvId, unread = c.adminUnread || 0;
     const init2 = (c.buyerName || 'P')[0].toUpperCase();
@@ -2449,24 +2448,24 @@ window.openAdminConv = async function (cid) {
   const conv = _allConvs.find(c => c.id === cid) || {};
   const area = document.getElementById('acpChatArea');
   if (!area) return;
-  const waLink = conv.buyerPhone ? `<a href="https://wa.me/62${(conv.buyerPhone || '').replace(/^0/, '').replace(/\D/g, '')}" target="_blank" class="acp-action-btn">💬 WA</a>` : '';
+  const waLink = conv.buyerPhone ? `<a href="https://wa.me/62${(conv.buyerPhone || '').replace(/^0/, '').replace(/\D/g, '')}" target="_blank" class="acp-action-btn">WA</a>` : '';
   area.innerHTML = `
     <div class="acp-chat-header">
       <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--secondary),var(--darker));border:2px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:700;flex-shrink:0;">${(conv.buyerName || 'P')[0].toUpperCase()}</div>
-      <div><div class="acp-chat-customer-name">${_esc(conv.buyerName || 'Pelanggan')}</div><div class="acp-chat-customer-sub">${conv.buyerPhone ? '📱 ' + conv.buyerPhone : 'Tanpa nomor'}</div></div>
+      <div><div class="acp-chat-customer-name">${_esc(conv.buyerName ||'Pelanggan')}</div><div class="acp-chat-customer-sub">${conv.buyerPhone ?''+ conv.buyerPhone :'Tanpa nomor'}</div></div>
       <div class="acp-chat-actions">${waLink}</div>
     </div>
     <div class="acp-quick-replies">
-      <div class="acp-qr-chip" onclick="acpQR('Halo! Pesanan Anda sudah kami terima ✅')">✅ Terima pesanan</div>
-      <div class="acp-qr-chip" onclick="acpQR('Pesanan sedang kami proses 🔄')">🔄 Diproses</div>
-      <div class="acp-qr-chip" onclick="acpQR('Pesanan sudah dikirim 🚚 Mohon ditunggu ya!')">🚚 Dikirim</div>
-      <div class="acp-qr-chip" onclick="acpQR('Terima kasih sudah berbelanja di Sadewa Elektronik! 🙏')">🙏 Terima kasih</div>
-      <div class="acp-qr-chip" onclick="acpQR('Mohon maaf, stok sedang kosong 📦')">📦 Stok habis</div>
+      <div class="acp-qr-chip" onclick="acpQR('Halo! Pesanan Anda sudah kami terima')">Terima pesanan</div>
+      <div class="acp-qr-chip" onclick="acpQR('Pesanan sedang kami proses')">Diproses</div>
+      <div class="acp-qr-chip" onclick="acpQR('Pesanan sudah dikirim, mohon ditunggu ya!')">Dikirim</div>
+      <div class="acp-qr-chip" onclick="acpQR('Terima kasih sudah berbelanja di Sadewa Elektronik!')">Terima kasih</div>
+      <div class="acp-qr-chip" onclick="acpQR('Mohon maaf, stok sedang kosong')">Stok habis</div>
     </div>
     <div class="acp-messages" id="acpMessages"></div>
     <div class="acp-input-area">
       <textarea class="acp-input" id="acpInput" placeholder="Balas pesan..." rows="1" onkeydown="handleAcpKey(event)" oninput="autoResizeAcp(this)"></textarea>
-      <button class="acp-send" id="acpSendBtn" onclick="sendAdminMessage()">➤</button>
+      <button class="acp-send"id="acpSendBtn"onclick="sendAdminMessage()"></button>
     </div>`;
   try { await updateDoc(doc(db, 'sadewaChats', cid), { adminUnread: 0 }); } catch (e) {}
   if (_adminMsgUnsub) _adminMsgUnsub();
@@ -2537,11 +2536,11 @@ function initChat() {
   const adminActions = document.querySelector('.admin-topbar-actions');
   if (adminActions && !document.getElementById('adminChatTabBtn')) {
     const prodBtn = document.createElement('button');
-    prodBtn.className = 'admin-tab-btn'; prodBtn.id = 'adminProdTabBtn'; prodBtn.textContent = '📦 Produk';
+    prodBtn.className = 'admin-tab-btn'; prodBtn.id = 'adminProdTabBtn'; prodBtn.textContent = 'Produk';
     prodBtn.onclick = window.showAdminProductPanel;
     const chatBtn2 = document.createElement('button');
     chatBtn2.className = 'admin-tab-btn'; chatBtn2.id = 'adminChatTabBtn';
-    chatBtn2.innerHTML = '💬 Pesan <span class="admin-tab-badge" id="adminChatTabBadge">0</span>';
+    chatBtn2.innerHTML = 'Pesan <span class="admin-tab-badge" id="adminChatTabBadge">0</span>';
     chatBtn2.onclick = () => { window.showAdminChatPanel(); _initAdminChat(); };
     const logoutBtn = adminActions.querySelector('.admin-btn-logout');
     if (logoutBtn) { adminActions.insertBefore(prodBtn, logoutBtn); adminActions.insertBefore(chatBtn2, logoutBtn); }
