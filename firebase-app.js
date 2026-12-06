@@ -175,6 +175,17 @@ let filteredProducts = null;
 let cartItems = [];
 let adminAuthenticated = false;
 let currentUser = null;
+
+// authReady: resolve sekali saat onAuthStateChanged pertama dipanggil.
+// Listener permanen (updateBuyerAuthUI) tetap hidup terpisah.
+let _authReadyResolve;
+const authReady = new Promise(resolve => { _authReadyResolve = resolve; });
+
+// Anti double-click untuk processPayment / checkoutWithPayment
+let _isSubmitting = false;
+
+// clientOrderId: idempotency key per sesi checkout, reset setelah sukses
+let _clientOrderId = null;
 let variantImages = {};
 let mainImageBase64 = '';
 let mainVideoBase64 = '';
@@ -187,6 +198,9 @@ onAuthStateChanged(auth, (user) => {
   const wasLoggedIn = !!currentUser;
   currentUser = user;
   updateBuyerAuthUI(user);
+
+  // Resolve authReady sekali jalan (panggilan pertama onAuthStateChanged)
+  if (_authReadyResolve) { _authReadyResolve(user); _authReadyResolve = null; }
 
   if (!_authReady) {
     _authReady = true;
@@ -754,44 +768,86 @@ window.downloadQRIS = function () {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 };
 
+// BUG 2 FIX: hapus setTimeout — semua async/await berurutan.
+// BUG 3 FIX: _isSubmitting + idempotency _clientOrderId.
+// BUG 4 FIX: await authReady + wajibkan currentUser.
 window.processPayment = async function () {
+  if (_isSubmitting) return;
   const btn = document.getElementById('paymentSubmitBtn');
+  const BTN_DEFAULT = '\u2705 Saya Sudah Bayar, Kirim Konfirmasi';
+
   if (!paymentDetailsRevealed) {
     btn.disabled = true; btn.textContent = 'Memuat...';
     await revealPaymentDetails();
     btn.disabled = false;
     return;
   }
+
+  // Kunci seketika
+  _isSubmitting = true;
   btn.disabled = true; btn.textContent = 'Memproses...';
-  let isValid = true, message = '';
-  if (selectedPaymentMethod === 'bank') {
-    const senderName = document.getElementById('senderName').value.trim();
-    const proofFile = document.getElementById('transferProof').files[0];
-    if (!senderName) { isValid = false; message = 'Mohon masukkan nama pengirim!'; }
-    else if (!proofFile) { isValid = false; message = 'Mohon upload bukti transfer terlebih dahulu!'; }
-  } else if (selectedPaymentMethod === 'ewallet') {
-    const ph = document.getElementById('ewalletPhone').value;
-    const nm = document.getElementById('ewalletName').value;
-    if (!ph || !nm) { isValid = false; message = 'Mohon lengkapi data e-wallet!'; }
-    else if (ph.length < 10) { isValid = false; message = 'Nomor HP tidak valid!'; }
-  } else if (selectedPaymentMethod === 'qris') {
-    const qrisName = document.getElementById('qrisName').value.trim();
-    const proofFile = document.getElementById('qrisProof').files[0];
-    if (!qrisName) { isValid = false; message = 'Mohon masukkan nama pembayar!'; }
-    else if (!proofFile) { isValid = false; message = 'Mohon upload bukti pembayaran terlebih dahulu!'; }
-  }
-  setTimeout(() => {
-    if (!isValid) { alert(message); btn.disabled = false; btn.textContent = '\u2705 Saya Sudah Bayar, Kirim Konfirmasi'; return; }
-    window._pendingOrder = {
-      items: window.isBuyNowMode ? (window.tempBuyNowCart || []) : [...cartItems],
-      method: selectedPaymentMethod,
-      isBuyNow: window.isBuyNowMode
-    };
-    window._pendingOrder.total = window._pendingOrder.items.reduce((s, i) => s + (i.price * i.quantity), 0) + getShippingCost();
-    window._pendingOrder.shipping = window._sadewaShippingCost || null;
-    btn.disabled = false; btn.textContent = '\u2705 Saya Sudah Bayar, Kirim Konfirmasi';
+
+  try {
+    // Tunggu auth siap — cegah race condition saat reload cepat
+    await authReady;
+    if (!currentUser) {
+      window.showBuyerToast('Silakan login dengan Google terlebih dahulu.', true);
+      window.loginWithGoogle();
+      return;
+    }
+
+    // Validasi form bukti pembayaran (async/await, tanpa setTimeout)
+    let validMsg = '';
+    if (selectedPaymentMethod === 'bank') {
+      const senderName = document.getElementById('senderName').value.trim();
+      const proofFile = document.getElementById('transferProof').files[0];
+      if (!senderName) validMsg = 'Mohon masukkan nama pengirim!';
+      else if (!proofFile) validMsg = 'Mohon upload bukti transfer terlebih dahulu!';
+    } else if (selectedPaymentMethod === 'ewallet') {
+      const ph = document.getElementById('ewalletPhone').value;
+      const nm = document.getElementById('ewalletName').value;
+      if (!ph || !nm) validMsg = 'Mohon lengkapi data e-wallet!';
+      else if (ph.length < 10) validMsg = 'Nomor HP tidak valid!';
+    } else if (selectedPaymentMethod === 'qris') {
+      const qrisName = document.getElementById('qrisName').value.trim();
+      const proofFile = document.getElementById('qrisProof').files[0];
+      if (!qrisName) validMsg = 'Mohon masukkan nama pembayar!';
+      else if (!proofFile) validMsg = 'Mohon upload bukti pembayaran terlebih dahulu!';
+    }
+
+    if (validMsg) {
+      window.showBuyerToast(validMsg, true);
+      return;
+    }
+
+    // Idempotency: gunakan _clientOrderId yang dibuat di checkoutWithPayment.
+    // Jika buyDirectly (tidak lewat checkoutWithPayment), buat di sini.
+    if (!_clientOrderId) {
+      _clientOrderId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    // Siapkan _pendingOrder (hanya sekali per _clientOrderId)
+    if (!window._pendingOrder || window._pendingOrder._clientOrderId !== _clientOrderId) {
+      window._pendingOrder = {
+        _clientOrderId,
+        items: window.isBuyNowMode ? (window.tempBuyNowCart || []) : [...cartItems],
+        method: selectedPaymentMethod,
+        isBuyNow: window.isBuyNowMode
+      };
+      window._pendingOrder.shipping = window._sadewaShippingCost || null;
+      // total dihitung dari snapshot memori; harga dari Firestore diambil di _saveOrderToFirestore
+    }
+
     window.showChannelChoice();
-  }, 500);
+  } catch (err) {
+    console.error('[processPayment]', err);
+    window.showBuyerToast('Terjadi kesalahan, coba lagi.', true);
+  } finally {
+    _isSubmitting = false;
+    btn.disabled = false; btn.textContent = BTN_DEFAULT;
+  }
 };
 
 window.showChannelChoice = function () {
@@ -818,10 +874,20 @@ function _removePurchasedItems(purchasedItems) {
   renderCart();
 }
 
+// BUG 5 FIX: tangani throw dari _saveOrderToFirestore — tidak buka WA jika gagal.
 window.sendViaWhatsApp = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
-  const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'whatsapp');
+  if (!order) { window.showBuyerToast('Sesi checkout berakhir, ulangi dari keranjang.', true); return; }
+  let saved;
+  try {
+    saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'whatsapp');
+  } catch (err) {
+    console.error('[sendViaWhatsApp]', err);
+    window.showBuyerToast(err.message || 'Gagal menyimpan pesanan. Coba lagi.', true);
+    return; // STOP — tidak buka WhatsApp, tidak tampilkan invoice
+  }
+  // Order tersimpan — baru lanjut
   sendPaymentToWhatsApp(saved.invoiceNumber);
   if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
@@ -830,10 +896,19 @@ window.sendViaWhatsApp = async function () {
   window.openInvoiceModal(saved);
 };
 
+// BUG 5 FIX: tangani throw dari _saveOrderToFirestore.
 window.sendViaChat = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
-  const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'chat');
+  if (!order) { window.showBuyerToast('Sesi checkout berakhir, ulangi dari keranjang.', true); return; }
+  let saved;
+  try {
+    saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'chat');
+  } catch (err) {
+    console.error('[sendViaChat]', err);
+    window.showBuyerToast(err.message || 'Gagal menyimpan pesanan. Coba lagi.', true);
+    return;
+  }
   if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
   const chatBtn = document.getElementById('chatBubbleBtn');
@@ -879,7 +954,30 @@ function sendPaymentToWhatsApp(invoiceNumber) {
   window.open(`https://wa.me/6285872189172?text=${encodeURIComponent(message)}`, '_blank');
 }
 
-window.checkoutWithPayment = function () {
+// BUG 1 FIX: tunggu auth siap, wajibkan login Google, tidak ada fallback guest.
+// BUG 3 FIX: reset _clientOrderId agar idempotency key segar setiap sesi checkout baru.
+window.checkoutWithPayment = async function () {
+  if (_isSubmitting) return;
+  // Tunggu Firebase Auth selesai inisialisasi (non-blocking, sudah selesai di sesi berikutnya)
+  await authReady;
+
+  if (!currentUser) {
+    // Tidak ada fallback guest — wajib login Google
+    if (typeof window.showBuyerToast === 'function')
+      window.showBuyerToast('Silakan login dengan Google terlebih dahulu.', true);
+    window.loginWithGoogle();
+    return;
+  }
+  if (cartItems.length === 0) {
+    if (typeof window.showBuyerToast === 'function')
+      window.showBuyerToast('Keranjang masih kosong, tambahkan produk dulu ya.', true);
+    return;
+  }
+  // Reset idempotency key untuk sesi checkout ini
+  _clientOrderId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+
   window.isBuyNowMode = false; window.tempBuyNowCart = [];
   window.toggleCart();
   window.openPaymentModal();
@@ -1811,8 +1909,33 @@ async function _nextInvoiceNumber() {
   return `INV-${new Date().getFullYear()}-${String(next).padStart(5, '0')}`;
 }
 
+// BUG 4 FIX: buyerUid = currentUser.uid (bukan _getBuyerSession()).
+//   Strategi migrasi order lama (buyerUid random): data di Firestore TIDAK dihapus;
+//   order lama masih tampil di panel admin karena admin tidak filter by uid.
+//   "Riwayat saya" hanya menampilkan order dengan buyerUid == currentUser.uid,
+//   sehingga order lama tidak tampil ke pembeli (fine — mereka tidak kehilangan order,
+//   admin masih lihat dan bisa proses manual).
+//
+// BUG 5 FIX: throw error bila gagal — UI tidak menampilkan "berhasil" tanpa order ID.
+//   Timeout 15 detik untuk offline / koneksi lambat.
+//
+// BUG 6 FIX: invoiceNumber + order dibuat dalam SATU runTransaction atomik.
+//   Fallback Date.now() dihapus; jika transaksi gagal, seluruhnya dibatalkan.
+//
+// BUG 7 FIX: harga diambil dari Firestore (getDoc per produk), bukan dari window._sadewaProducts.
+//   total dihitung dari harga Firestore, bukan dari client.
+//   CATATAN: ini masih bisa dimanipulasi selama Firestore Rules belum menutup
+//   write langsung. Diperlukan Cloud Function (Tahap 4) untuk 100% aman.
 async function _saveOrderToFirestore(items, total, method, channel) {
-  const shipName = document.getElementById('shipName')?.value?.trim() || _getBuyerName();
+  // ── Pastikan user login Google ──────────────────────────────────────
+  if (!currentUser) throw new Error('Harus login Google untuk memesan.');
+
+  const uid = currentUser.uid;
+  const userEmail = currentUser.email;
+  const displayName = currentUser.displayName || '';
+
+  // ── Ambil data pengiriman ────────────────────────────────────────────
+  const shipName = document.getElementById('shipName')?.value?.trim() || displayName;
   const shipPhone = document.getElementById('shipPhone')?.value?.trim() || '';
   const shipRegion = document.getElementById('shipRegion')?.value?.trim() || '';
   const shipAddress = document.getElementById('shipAddress')?.value?.trim() || '';
@@ -1820,36 +1943,113 @@ async function _saveOrderToFirestore(items, total, method, channel) {
   const shipNote = document.getElementById('shipNote')?.value?.trim() || '';
   _setBuyerName(shipName);
   const shipping = window._sadewaShippingCost || null;
-  const subtotal = items.reduce((s, i) => s + (i.price * i.quantity), 0);
-  let invoiceNumber = 'INV-' + Date.now();
-  try { invoiceNumber = await _nextInvoiceNumber(); } catch (e) { console.error('_nextInvoiceNumber:', e); }
-  const orderData = {
-    invoiceNumber,
-    buyerUid: _getBuyerSession(),
-    buyerGoogleEmail: (currentUser && currentUser.providerData &&
-      currentUser.providerData.some(p => p.providerId === 'google.com')) ? currentUser.email : null,
-    buyerGoogleUid: (currentUser && currentUser.providerData &&
-      currentUser.providerData.some(p => p.providerId === 'google.com')) ? currentUser.uid : null,
-    buyerName: shipName, buyerPhone: shipPhone, buyerRegion: shipRegion,
-    buyerAddress: shipAddress, buyerDetail: shipDetail, buyerNote: shipNote,
-    items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })),
-    subtotal,
-    shippingCost: shipping ? (shipping.cost || 0) : 0,
-    shippingCourier: shipping ? (shipping.courier || '') : '',
-    shippingService: shipping ? (shipping.service || '') : '',
-    total,
-    paymentMethod: method,
-    paymentProvider: selectedPaymentProvider || '',
-    channel,
-    status: 'Ditangguhkan',
-    createdAt: serverTimestamp()
-  };
-  let savedId = null;
+
+  // BUG 7: Ambil harga dari Firestore, bukan dari window._sadewaProducts (memori browser)
+  const fetchedItems = await Promise.all(items.map(async (i) => {
+    let priceSnapshot = i.price; // fallback ke harga di memori
+    let nameSnapshot = i.name;
+    try {
+      const prodSnap = await getDoc(doc(db, 'sadewaProducts', i.id));
+      if (prodSnap.exists()) {
+        const data = prodSnap.data();
+        // Harga varian atau harga produk
+        if (i.variant && data.variantPrices && data.variantPrices[i.variant]) {
+          priceSnapshot = data.variantPrices[i.variant];
+        } else {
+          priceSnapshot = data.price;
+        }
+        nameSnapshot = data.name;
+      }
+    } catch (e) {
+      console.error('[_saveOrderToFirestore] gagal fetch harga produk', i.id, e);
+      // Fallback ke harga memori — catat di log agar admin tahu
+    }
+    const qty = Math.max(1, Math.floor(Number(i.quantity) || 1));
+    return {
+      productId: i.id,
+      nameSnapshot,
+      variant: i.variant || '',
+      qty,
+      priceSnapshot,
+    };
+  }));
+
+  // Hitung total dari harga Firestore
+  const subtotal = fetchedItems.reduce((s, i) => s + (i.priceSnapshot * i.qty), 0);
+  const shippingCost = shipping ? (shipping.cost || 0) : 0;
+  const totalSnapshot = subtotal + shippingCost;
+  // CATATAN: totalSnapshot disimpan sebagai referensi; admin WAJIB hitung ulang
+  // dari harga produk terkini. Ini belum 100% anti-manipulasi tanpa Cloud Function.
+
+  // BUG 6: invoice + order dalam satu runTransaction atomik
+  const counterRef = doc(db, 'sadewaCounters', 'invoiceCounter');
+  // Idempotency: pakai _clientOrderId sebagai doc ID agar klik ganda tidak duplikat
+  const clientOid = window._pendingOrder?._clientOrderId;
+  if (!clientOid) throw new Error('clientOrderId tidak ada — mulai ulang checkout.');
+  const orderRef = doc(db, 'sadewaOrders', clientOid);
+
+  const TIMEOUT_MS = 15000;
+  const saveWithTimeout = Promise.race([
+    runTransaction(db, async (tx) => {
+      // Cek idempotency: jika doc sudah ada, kembalikan data lama (tidak duplikat)
+      const existingSnap = await tx.get(orderRef);
+      if (existingSnap.exists()) {
+        return { existed: true, data: existingSnap.data() };
+      }
+      // Naikkan counter invoice
+      const counterSnap = await tx.get(counterRef);
+      const nextCount = (counterSnap.exists() ? (counterSnap.data().count || 0) : 0) + 1;
+      const invoiceNumber = `INV-${new Date().getFullYear()}-${String(nextCount).padStart(6, '0')}`;
+
+      const orderData = {
+        invoiceNumber,
+        buyerUid: uid,          // BUG 4 FIX: Firebase UID, bukan session random
+        buyerEmail: userEmail,
+        buyerDisplayName: displayName,
+        buyerName: shipName, buyerPhone: shipPhone, buyerRegion: shipRegion,
+        buyerAddress: shipAddress, buyerDetail: shipDetail, buyerNote: shipNote,
+        items: fetchedItems,    // BUG 7 FIX: harga dari Firestore
+        subtotal,
+        shippingCost,
+        shippingCourier: shipping ? (shipping.courier || '') : '',
+        shippingService: shipping ? (shipping.service || '') : '',
+        totalSnapshot,          // BUG 7: snapshot, admin hitung ulang untuk verifikasi
+        paymentMethod: method,
+        paymentProvider: selectedPaymentProvider || '',
+        channel,
+        status: 'Menunggu Pembayaran',
+        createdAt: serverTimestamp(),
+      };
+
+      tx.set(counterRef, { count: nextCount }, { merge: true });
+      tx.set(orderRef, orderData);
+      return { existed: false, data: { ...orderData, id: clientOid, createdAt: new Date() } };
+    }),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout: koneksi lambat atau offline. Coba lagi.')), TIMEOUT_MS)
+    ),
+  ]);
+
+  let result;
   try {
-    const docRef = await addDoc(collection(db, 'sadewaOrders'), orderData);
-    savedId = docRef.id;
-  } catch (e) { console.error('_saveOrderToFirestore:', e); }
-  return { id: savedId, ...orderData, createdAt: new Date() };
+    result = await saveWithTimeout;
+  } catch (e) {
+    // BUG 5 FIX: throw agar UI tidak menampilkan "berhasil" saat gagal
+    console.error('[_saveOrderToFirestore]', { uid, method, channel, error: e.message });
+    if (e.code === 'permission-denied') throw new Error('Akses ditolak. Pastikan Anda login dan coba lagi.');
+    if (e.code === 'unavailable' || e.message.includes('Timeout'))
+      throw new Error('Koneksi bermasalah. Pastikan internet aktif dan coba lagi.');
+    throw new Error('Gagal menyimpan pesanan: ' + (e.message || 'Error tidak diketahui'));
+  }
+
+  if (result.existed) {
+    // Order sudah ada (double-click tertangkap) — kembalikan data yang sudah ada
+    return { id: clientOid, ...result.data, createdAt: result.data.createdAt?.toDate?.() || new Date() };
+  }
+
+  // Reset idempotency key setelah sukses agar checkout berikutnya segar
+  _clientOrderId = null;
+  return result.data;
 }
 
 function _buildInvoiceHtml(order) {
@@ -1935,7 +2135,11 @@ window.openRiwayatModal = async function () {
   listEl.innerHTML = '<div class="riwayat-loading">\u23f3 Memuat riwayat pesanan...</div>';
   try {
     const sid = _getBuyerSession();
-    const qy = query(collection(db, 'sadewaOrders'), where('buyerUid', '==', sid), orderBy('createdAt', 'desc'));
+    // BUG 4 FIX: gunakan currentUser.uid agar query pesanan sesuai akun Google.
+    // Order lama (buyerUid = session random) tidak muncul di sini — masih ada di
+    // Firestore dan bisa dilihat admin. Migrasi manual lewat panel admin jika perlu.
+    const uid = currentUser ? currentUser.uid : sid;
+    const qy = query(collection(db, 'sadewaOrders'), where('buyerUid', '==', uid), orderBy('createdAt', 'desc'));
     const snap = await getDocs(qy);
     if (snap.empty) {
       listEl.innerHTML = '<div class="riwayat-empty">\ud83d\udced Belum ada riwayat pesanan.</div>';
