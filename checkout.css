@@ -1,0 +1,136 @@
+@media (max-width: 430px) {
+  .cart-title,
+  .payment-title {
+    font-size: clamp(1.15rem, 5.5vw, 1.8rem);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cart-header,
+  .payment-header {
+    gap: 0.75rem;
+  }
+}
+
+.payment-detail-placeholder {
+  text-align: center;
+  padding: 2rem 1.25rem;
+  margin-top: 1rem;
+  background: rgba(0, 212, 255, 0.05);
+  border: 1.5px dashed rgba(0, 212, 255, 0.3);
+  border-radius: 14px;
+}
+.payment-detail-placeholder-icon {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+  opacity: 0.85;
+}
+.payment-detail-placeholder-text {
+  color: var(--gray, #a9b4ca);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.payment-detail-placeholder-text strong {
+  color: var(--primary);
+}
+
+/* ==== FASE 2: class pengganti inline style ==== */
+
+/* #shipAddress textarea */
+.ship-address-textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--dark); /* NOTE: var(--dark) di tema gelap — lihat laporan */
+  font-family: inherit;
+  resize: vertical;
+}
+
+/* #qrisCodeBox */
+.qris-code-box {
+  width: min(300px, calc(100vw - 100px));
+  height: min(300px, calc(100vw - 100px));
+  border-radius: 14px;
+  margin: 0 auto;
+  border: 4px solid #e4002b;
+  box-shadow: 0 0 25px rgba(228, 0, 43, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* #qrisImage */
+.qris-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  border-radius: 8px;
+}
+
+/* Langkah QRIS (4 langkah berulang) */
+.qris-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.qris-step {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.qris-step-num {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.qris-step-text {
+  color: var(--gray);
+  font-size: 0.9rem;
+}
+
+/* ── QRIS langkah-langkah (Tahap 2 refactor, menggantikan inline style) ── */
+.qris-steps-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.qris-step {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.qris-step-num {
+  background: linear-gradient(135deg, var(--primary, #3E78B2), var(--secondary, #1F3A68));
+  color: white;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.qris-step-text {
+  color: var(--gray, #4A6080);
+  font-size: 0.9rem;
+  align-self: center;
+}

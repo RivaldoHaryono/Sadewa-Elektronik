@@ -1,7 +1,3 @@
-// firebase-app.js — Sadewa Elektronik
-// Firebase + semua logic utama (cart, payment, produk, admin)
-// ============================================================
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import {
   getFirestore, collection, onSnapshot, query, orderBy,
@@ -10,10 +6,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  GoogleAuthProvider, signInWithPopup
+  GoogleAuthProvider, signInWithPopup, signInAnonymously
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// ── Firebase Init ──
 const firebaseConfig = {
   apiKey: "AIzaSyDu21X_Cr7RoTMUnMS9oZCAVOS15D3ssyI",
   authDomain: "sadewa-2.firebaseapp.com",
@@ -26,12 +21,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-// ── Google Login ──
 const googleProvider = new GoogleAuthProvider();
-// Selalu tampilkan daftar pilihan akun Google (account chooser), bukan
-// langsung masuk pakai akun terakhir yang tersimpan di browser. Penting
-// karena banyak orang punya lebih dari satu akun Gmail (pribadi/kerja/dll)
-// dan perlu bisa memilih akun yang mana yang dipakai belanja.
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 window.loginWithGoogle = async function () {
@@ -39,36 +29,90 @@ window.loginWithGoogle = async function () {
     const result = await signInWithPopup(auth, googleProvider);
     console.log("Login berhasil:", result.user);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast(`✅ Login berhasil sebagai ${result.user.email}`);
+      window.showBuyerToast(`Login berhasil sebagai ${result.user.email}`);
     }
   } catch (err) {
     console.error("Login gagal:", err);
-    // popup-closed-by-user / cancelled: jangan tampilkan sebagai error mengganggu
     if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
       if (typeof window.showBuyerToast === 'function') {
-        window.showBuyerToast('❌ Login Google gagal, silakan coba lagi', true);
+        window.showBuyerToast('Login Google gagal, silakan coba lagi', true);
       }
     }
   }
 };
 
-// ── Logout Google (buyer) ──
-// Hanya sign-out dari Firebase Auth. Tidak menghapus keranjang/localStorage
-// pembeli (cartItems, alamat tersimpan) supaya belanjaan tidak hilang saat
-// user cuma ingin ganti akun / menjaga privasi di perangkat bersama.
-window.logoutGoogle = async function () {
+// ── Pembersihan state pembeli (dipanggil saat logout atau auth null) ──
+function _clearBuyerState(uid) {
+  // 1. Hentikan listener chat pembeli + cloud cart
+  if (typeof _buyerMsgUnsub === 'function') {
+    try { _buyerMsgUnsub(); } catch (e) {}
+  }
+  if (typeof window._stopCloudCartListener === 'function') {
+    try { window._stopCloudCartListener(); } catch (e) {}
+  }
+  _mergeGuardUid = null; // reset guard merge agar login berikutnya bisa merge lagi
+
+  // 2. Kosongkan keranjang di memori + badge
+  cartItems = [];
+  try { saveCartToStorage(); } catch (e) {}
+  updateCartBadge();
+
+  // 3. Tutup modal yang terbuka (jangan crash jika elemen tidak ada)
+  const closeIfActive = (id) => {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('active')) {
+      el.classList.remove('active');
+      window.unlockBodyScroll();
+    }
+  };
+  closeIfActive('cartModal');
+  closeIfActive('paymentModal');
+  closeIfActive('invoiceModal');
+  // Chat page fullscreen
+  if (typeof window.closeChatPage === 'function') {
+    try { window.closeChatPage(); } catch (e) {}
+  }
+  // Search overlay
+  const soPanel = document.getElementById('soPanel');
+  const soBackdrop = document.getElementById('soBackdrop');
+  if (soPanel) { soPanel.classList.remove('so-open'); document.body.style.overflow = ''; }
+  if (soBackdrop) soBackdrop.classList.remove('so-open');
+
+  // 4. Kosongkan field checkout
+  const checkoutFields = ['shipName','shipPhone','shipRegion','shipAddress','shipDetail','shipNote'];
+  checkoutFields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+
+  // 5. Hapus data localStorage milik pengguna ini saja
   try {
+    if (uid) localStorage.removeItem('cart:v1:' + uid);  // keranjang cloud cache (Tahap 2)
+    // Riwayat pencarian tidak dihapus — tidak sensitif
+  } catch (e) {}
+}
+
+// ── Fungsi logout terpusat ──────────────────────────────────────
+window.logoutGoogle = async function () {
+  const btn = document.getElementById('btnLogoutGoogle');
+  if (btn) { btn.disabled = true; }
+
+  try {
+    // Bersihkan state sebelum signOut agar UI langsung bersih
+    const uid = currentUser ? currentUser.uid : null;
+    _clearBuyerState(uid);
+
     await signOut(auth);
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('👋 Anda telah logout');
+      window.showBuyerToast('Anda telah keluar.');
     }
   } catch (err) {
     console.error('logoutGoogle error:', err);
+    if (typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('Gagal keluar, coba lagi.', true);
+    }
+  } finally {
+    if (btn) { btn.disabled = false; }
   }
 };
 
-// ── UI: tombol Login <-> alamat Gmail + tombol Logout ──
-// Dipanggil setiap kali status auth berubah (lihat onAuthStateChanged di bawah).
 function updateBuyerAuthUI(user) {
   const btn = document.getElementById('btnLoginGoogle');
   const label = document.getElementById('btnLoginGoogleLabel');
@@ -82,8 +126,15 @@ function updateBuyerAuthUI(user) {
     label.textContent = user.email;
     btn.title = user.email;
     btn.classList.add('logged-in');
-    btn.onclick = null; // tidak ada aksi klik saat sudah login (info saja)
-    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+    btn.onclick = null; // info saja, klik logout pakai tombol Keluar
+    if (logoutBtn) {
+      logoutBtn.style.display = 'inline-flex';
+      // BUG FIX: pasang handler jika belum ada
+      if (!logoutBtn.dataset.handlerAttached) {
+        logoutBtn.addEventListener('click', () => window.logoutGoogle());
+        logoutBtn.dataset.handlerAttached = 'true';
+      }
+    }
   } else {
     label.textContent = 'Login';
     btn.title = 'Login dengan Google';
@@ -93,14 +144,12 @@ function updateBuyerAuthUI(user) {
   }
 }
 
-// Wajib login Google sebelum transaksi. Dipanggil di titik masuk checkout
-// (openPaymentModal & buyDirectly). Mengembalikan true kalau boleh lanjut.
 function requireBuyerLogin() {
   const isGoogleBuyer = !!(currentUser && currentUser.providerData &&
     currentUser.providerData.some(p => p.providerId === 'google.com'));
   if (!isGoogleBuyer) {
     if (typeof window.showBuyerToast === 'function') {
-      window.showBuyerToast('🔒 Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi', true);
+      window.showBuyerToast('Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi', true);
     } else {
       alert('Silakan login dengan Google terlebih dahulu untuk melanjutkan transaksi');
     }
@@ -119,7 +168,6 @@ try {
   }
 }
 
-// ── State ──
 let products = [];
 let lastSearchQuery = '';
 let activeCategory = 'all';
@@ -132,39 +180,279 @@ let mainImageBase64 = '';
 let mainVideoBase64 = '';
 let variantCounter = 0;
 
-// [PATCH KEAMANAN] Kredensial admin hardcoded (ADMIN_USER/ADMIN_PASS) DIHAPUS.
-// Alasan: file .js ini dikirim ke browser SIAPA SAJA yang membuka situs — artinya
-// username & password admin sebelumnya bisa dibaca langsung lewat "View Source",
-// tanpa perlu hacking sama sekali. Login admin sekarang WAJIB lewat Firebase
-// Authentication (signInWithEmailAndPassword). Buat akun admin di Firebase Console
-// > Authentication > Add user, dengan email format: <username>@sadewa-admin.local
+// authReady: flag agar cold-start Firebase (null pertama) tidak dianggap logout
+let _authReady = false;
 
 onAuthStateChanged(auth, (user) => {
+  const wasLoggedIn = !!currentUser;
   currentUser = user;
-  // Catatan: auth instance ini dipakai bareng oleh login Google (pembeli) dan
-  // login email/password (admin, lihat handleLogin()). updateBuyerAuthUI akan
-  // otomatis mendeteksi apakah user yang sedang login itu akun Google
-  // (providerId 'google.com') sebelum menampilkan alamat gmail di tombol.
   updateBuyerAuthUI(user);
+
+  if (!_authReady) {
+    _authReady = true;
+    if (!user) {
+      // Tamu: muat keranjang lokal
+      loadCartFromStorage(null);
+    } else {
+      // Sudah login saat halaman dimuat: init cloud cart
+      const uid = user.uid;
+      window._lastLoggedInUid = uid;
+      // Tunggu produk dimuat sebelum expand items
+      const waitAndInit = () => {
+        if (window._sadewaProducts && window._sadewaProducts.length) {
+          _initCloudCart(uid);
+        } else {
+          setTimeout(waitAndInit, 300);
+        }
+      };
+      waitAndInit();
+    }
+    return;
+  }
+
+  // Login baru (sebelumnya tidak ada user)
+  if (!wasLoggedIn && user) {
+    const uid = user.uid;
+    window._lastLoggedInUid = uid;
+    const waitAndInit = () => {
+      if (window._sadewaProducts && window._sadewaProducts.length) {
+        _initCloudCart(uid);
+      } else {
+        setTimeout(waitAndInit, 300);
+      }
+    };
+    waitAndInit();
+  }
+
+  // Logout nyata
+  if (wasLoggedIn && !user) {
+    const uid = window._lastLoggedInUid || null;
+    if (typeof window._stopCloudCartListener === 'function') window._stopCloudCartListener();
+    _clearBuyerState(uid);
+  }
+
+  if (user) window._lastLoggedInUid = user.uid;
 });
 
-// ============================================================
-// CART
-// ============================================================
-function loadCartFromStorage() {
-  const saved = localStorage.getItem('sadewaCart');
-  if (saved) { try { cartItems = JSON.parse(saved); updateCartBadge(); } catch (e) { cartItems = []; } }
-  window._sadewaCart = cartItems.map(item => ({ weight: item.weight || 1000, qty: item.quantity || 1 }));
+// ══ KERANJANG CLOUD (Tahap 2) ═════════════════════════════════
+// Key localStorage berversi
+const CART_LOCAL_KEY = 'sadewaCart:v2';        // keranjang tamu / fallback
+function _cartCloudKey(uid) { return 'cart:v1:' + uid; }  // cache per-uid
+
+// Konversi cartItems (rich) → format cloud ringkas {pid, variant, qty}
+function _cartToCloud(items) {
+  return items
+    .filter(i => !i.isBuyNow)
+    .map(i => ({ pid: i.id, variant: i.variant || null, qty: Math.min(i.quantity, 99) }))
+    .slice(0, 50);
 }
+
+// Muat dari localStorage (tamu atau cache uid)
+function loadCartFromStorage(uid) {
+  const key = uid ? _cartCloudKey(uid) : CART_LOCAL_KEY;
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
+  if (!saved && uid) {
+    // fallback ke key tamu jika cache uid belum ada
+    try { saved = localStorage.getItem(CART_LOCAL_KEY); } catch (e) {}
+  }
+  if (saved) {
+    try { cartItems = JSON.parse(saved); } catch (e) { cartItems = []; }
+  }
+  updateCartBadge();
+  _syncOngkirCart();
+}
+
+// Simpan ke localStorage — selalu update dua-duanya agar konsisten
 function saveCartToStorage() {
-  localStorage.setItem('sadewaCart', JSON.stringify(cartItems));
-  // Jembatan ke ongkir-integration.js: cartItems asli pakai field price/quantity,
-  // ongkir butuh weight/qty. Default 1000gr per item kalau produk belum punya berat.
+  const uid = currentUser ? currentUser.uid : null;
+  const data = JSON.stringify(cartItems);
+  try { localStorage.setItem(CART_LOCAL_KEY, data); } catch (e) {}
+  if (uid) { try { localStorage.setItem(_cartCloudKey(uid), data); } catch (e) {} }
+  _syncOngkirCart();
+  // Jadwalkan simpan ke Firestore dengan debounce 600 ms
+  if (uid) _scheduleCloudSave(uid);
+}
+
+function _syncOngkirCart() {
   window._sadewaCart = cartItems.map(item => ({
     weight: item.weight || 1000,
     qty: item.quantity || 1
   }));
 }
+
+// ── Debounce simpan ke cloud ────────────────────────────────
+let _cloudSaveTimer = null;
+function _scheduleCloudSave(uid) {
+  clearTimeout(_cloudSaveTimer);
+  _cloudSaveTimer = setTimeout(() => _saveCartToCloud(uid), 600);
+}
+
+async function _saveCartToCloud(uid) {
+  if (!uid) return;
+  try {
+    const cloudItems = _cartToCloud(cartItems);
+    await setDoc(doc(db, 'carts', uid), {
+      v: 1,
+      items: cloudItems,
+      updatedAt: serverTimestamp()
+    });
+  } catch (e) {
+    console.warn('_saveCartToCloud:', e);
+    // Tandai dirty agar bisa di-sync saat login berikutnya
+    try {
+      const cached = JSON.parse(localStorage.getItem(_cartCloudKey(uid)) || '[]');
+      localStorage.setItem(_cartCloudKey(uid) + ':dirty', 'true');
+    } catch {}
+  }
+}
+
+// ── Ekspansi item cloud → rich items (isi nama/harga dari window._sadewaProducts) ──
+function _expandCloudItems(cloudItems) {
+  const prods = window._sadewaProducts || [];
+  const result = [];
+  for (const ci of cloudItems) {
+    const p = prods.find(x => x.id === ci.pid);
+    if (!p) continue; // produk dihapus admin → dibuang
+    let price = p.price;
+    if (ci.variant && p.variantPrices && p.variantPrices[ci.variant]) {
+      price = p.variantPrices[ci.variant];
+    }
+    let media = p.media;
+    if (ci.variant && p.variantImages && p.variantImages[ci.variant]) {
+      media = p.variantImages[ci.variant];
+    }
+    const stock = typeof p.stock === 'number' ? p.stock : 99;
+    const qty = Math.max(1, Math.min(ci.qty, stock, 99));
+    result.push({
+      id: p.id, name: p.name, price, variant: ci.variant || '',
+      quantity: qty, media, weight: p.weight || 1000
+    });
+  }
+  return result;
+}
+
+// ── Muat keranjang cloud saat login ────────────────────────────
+let _cloudCartListenerUnsub = null;
+let _mergeGuardUid = null; // cegah merge ganda per sesi login
+
+async function _initCloudCart(uid) {
+  if (!uid) return;
+
+  // Hentikan listener lama jika ada
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+
+  // Baca keranjang cloud
+  let cloudItems = [];
+  try {
+    const snap = await getDoc(doc(db, 'carts', uid));
+    if (snap.exists()) cloudItems = snap.data().items || [];
+  } catch (e) { console.warn('_initCloudCart getDoc:', e); }
+
+  // Keranjang tamu yang ada sekarang
+  const guestItems = [...cartItems];
+  const hasGuest = guestItems.length > 0;
+  const dirty = (() => {
+    try { return localStorage.getItem(_cartCloudKey(uid) + ':dirty') === 'true'; } catch { return false; }
+  })();
+
+  if (_mergeGuardUid === uid && !dirty) {
+    // Sudah pernah merge di sesi ini — cukup expand cloud
+    cartItems = _expandCloudItems(cloudItems);
+    saveCartToStorage();
+    updateCartBadge();
+    renderCart();
+    _startCloudCartListener(uid);
+    return;
+  }
+  _mergeGuardUid = uid;
+
+  // Gabungkan: tamu + cloud
+  const merged = new Map();
+  // Masukkan cloud dulu
+  for (const ci of cloudItems) {
+    const key = ci.pid + '::' + (ci.variant || '');
+    merged.set(key, { pid: ci.pid, variant: ci.variant || null, qty: ci.qty });
+  }
+  // Tambahkan / gabungkan item tamu
+  let hadGuest = false;
+  for (const gi of guestItems) {
+    const key = gi.id + '::' + (gi.variant || '');
+    if (merged.has(key)) {
+      merged.get(key).qty = Math.min(merged.get(key).qty + gi.quantity, 99);
+    } else {
+      merged.set(key, { pid: gi.id, variant: gi.variant || null, qty: gi.quantity });
+      hadGuest = true;
+    }
+  }
+
+  // Batasi stok terbaru
+  const prods = window._sadewaProducts || [];
+  for (const [, ci] of merged) {
+    const p = prods.find(x => x.id === ci.pid);
+    if (p && typeof p.stock === 'number') ci.qty = Math.min(ci.qty, p.stock, 99);
+    if (ci.qty < 1) ci.qty = 1;
+  }
+
+  const mergedCloud = [...merged.values()].slice(0, 50);
+  cartItems = _expandCloudItems(mergedCloud);
+
+  // Simpan ke cloud (transaksi)
+  try {
+    await setDoc(doc(db, 'carts', uid), {
+      v: 1, items: mergedCloud, updatedAt: serverTimestamp()
+    });
+    // Hapus keranjang tamu setelah berhasil digabung
+    try { localStorage.removeItem(CART_LOCAL_KEY); } catch {}
+    try { localStorage.removeItem(_cartCloudKey(uid) + ':dirty'); } catch {}
+    if (hadGuest && typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('Keranjang Anda digabung dengan keranjang akun.');
+    }
+  } catch (e) {
+    console.warn('_initCloudCart merge setDoc:', e);
+    if (typeof window.showBuyerToast === 'function') {
+      window.showBuyerToast('Gagal sinkronisasi keranjang. Item lokal tetap ada.', true);
+    }
+  }
+
+  saveCartToStorage();
+  updateCartBadge();
+  renderCart();
+  _startCloudCartListener(uid);
+}
+
+// ── Listener realtime perubahan keranjang dari perangkat lain ──
+function _startCloudCartListener(uid) {
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+  _cloudCartListenerUnsub = onSnapshot(doc(db, 'carts', uid), (snap) => {
+    // Abaikan tulisan lokal sendiri
+    if (snap.metadata.hasPendingWrites) return;
+    if (!snap.exists()) return;
+    const cloudItems = snap.data().items || [];
+    const expanded = _expandCloudItems(cloudItems);
+    // Hanya update jika berbeda (cegah loop)
+    const eq = JSON.stringify(_cartToCloud(cartItems)) === JSON.stringify(cloudItems);
+    if (!eq) {
+      cartItems = expanded;
+      _syncOngkirCart();
+      updateCartBadge();
+      // Tampilkan toast jika modal keranjang sedang terbuka
+      const cartModal = document.getElementById('cartModal');
+      if (cartModal && cartModal.classList.contains('active')) {
+        renderCart();
+        if (typeof window.showBuyerToast === 'function') {
+          window.showBuyerToast('Keranjang diperbarui dari perangkat lain.');
+        }
+      }
+    }
+  }, (e) => { console.warn('_startCloudCartListener:', e); });
+}
+
+// ── Ekspor unsub untuk dipanggil saat logout ──
+window._stopCloudCartListener = function () {
+  if (_cloudCartListenerUnsub) { _cloudCartListenerUnsub(); _cloudCartListenerUnsub = null; }
+};
+// ══ END KERANJANG CLOUD ════════════════════════════════════════
 
 window.toggleCart = function () {
   const modal = document.getElementById('cartModal');
@@ -219,8 +507,33 @@ function calculateTotal() { return cartItems.reduce((s, i) => s + (i.price * i.q
 
 function updateCartBadge() {
   const count = cartItems.reduce((s, i) => s + i.quantity, 0);
-  const b = document.getElementById('cartBadge'); if (b) b.textContent = count;
-  const mb = document.getElementById('mbnCartBadge'); if (mb) mb.textContent = count;
+  const prevCount = window._lastCartCount || 0;
+  window._lastCartCount = count;
+
+  // Desktop badge
+  const b = document.getElementById('cartBadge');
+  if (b) {
+    const wasHidden = prevCount === 0 && count > 0;
+    b.textContent = count > 0 ? count : '';
+    b.dataset.count = count;
+    b.setAttribute('aria-label', count + ' item di keranjang');
+    if (count > prevCount && !wasHidden) {
+      b.classList.remove('bump');
+      void b.offsetWidth; // reflow to restart animation
+      b.classList.add('bump');
+      b.addEventListener('animationend', () => b.classList.remove('bump'), { once: true });
+    }
+  }
+
+  // Mobile badge
+  const mb = document.getElementById('mbnCartBadge');
+  if (mb) mb.textContent = count;
+
+  // Aria-label pada tombol
+  const triggerBtn = document.getElementById('cartTriggerBtn');
+  if (triggerBtn) {
+    triggerBtn.setAttribute('aria-label', `Buka keranjang, ${count} item`);
+  }
 }
 
 function renderCart() {
@@ -228,19 +541,19 @@ function renderCart() {
   const totalEl = document.getElementById('cartTotalValue');
   if (!container || !totalEl) return;
   if (cartItems.length === 0) {
-    container.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p class="cart-empty-text">Keranjang masih kosong</p></div>';
+    container.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon"><svg class="icon-cart" aria-hidden="true" focusable="false" width="40" height="40"><use href="#icon-cart"/></svg></div><p class="cart-empty-text">Keranjang masih kosong</p></div>';
     totalEl.textContent = 'Rp 0'; return;
   }
   container.innerHTML = cartItems.map((item, index) => {
     const media = item.media && item.media.startsWith('data:image')
       ? `<img src="${item.media}" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:12px;">`
-      : `<div style="width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-right:12px;">${item.media || '⚡'}</div>`;
+      :`<div style="width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-right:12px;">${item.media ||''}</div>`;
     return `<div class="cart-item">
       <div class="cart-item-header">
         <div style="display:flex;align-items:center;flex:1;">${media}
           <div><div class="cart-item-name">${item.name}</div>${item.variant ? `<div class="cart-item-variant">Varian: ${item.variant}</div>` : ''}</div>
         </div>
-        <button class="cart-item-remove" onclick="removeFromCart(${index})">🗑️</button>
+        <button class="cart-item-remove"onclick="removeFromCart(${index})"></button>
       </div>
       <div class="cart-item-footer">
         <div class="cart-item-quantity">
@@ -261,22 +574,8 @@ window.clearCart = function () {
   }
 };
 
-// ============================================================
-// PAYMENT
-// ============================================================
 let selectedPaymentMethod = 'bank', selectedPaymentProvider = 'bri';
-// true setelah tombol "Konfirmasi Pembayaran" ditekan & detail (rekening/QRIS)
-// sudah ditampilkan ke pembeli. Direset setiap kali tab/opsi pembayaran diganti.
-let paymentDetailsRevealed = false;
-// Cache hasil fetch dari Firestore (sadewaSettings/payment), supaya tidak
-// query berulang setiap kali reveal dipanggil dalam 1 sesi checkout.
 let _sadewaPaymentSettings = null;
-
-// Nilai default/fallback kalau dokumen Firestore "sadewaSettings/payment"
-// belum dibuat atau gagal diambil (misal offline) -- supaya checkout TIDAK
-// pernah rusak total. Admin mengubah nomor rekening/QRIS asli lewat Firestore
-// Console: collection "sadewaSettings" -> dokumen "payment". Lihat catatan
-// struktur dokumen di bagian bawah file ini / dokumentasi yang menyertai.
 const DEFAULT_PAYMENT_SETTINGS = {
   banks: {
     bri: { bankName: 'BRI', accountNumber: '3456-01-001829-50-2', accountName: 'AI JULAEHA' }
@@ -287,8 +586,6 @@ const DEFAULT_PAYMENT_SETTINGS = {
     nmid: 'ID1024348386623 \u00b7 A01'
   }
 };
-
-// Ambil pengaturan pembayaran dari Firestore, di-cache di memori selama sesi.
 async function getPaymentSettings() {
   if (_sadewaPaymentSettings) return _sadewaPaymentSettings;
   try {
@@ -331,7 +628,7 @@ window.openPaymentModal = function () {
   document.getElementById('checkoutStep1').style.display = 'block';
   document.getElementById('checkoutStep2').style.display = 'none';
   document.getElementById('paymentActionContainer').style.display = 'none';
-  document.getElementById('checkoutTitle').innerHTML = '📍 Alamat Pengiriman';
+  document.getElementById('checkoutTitle').innerHTML = 'Alamat Pengiriman';
   const modal = document.getElementById('paymentModal');
   const wasActive = modal.classList.contains('active');
   modal.classList.add('active');
@@ -350,18 +647,16 @@ window.goToPaymentStep = function () {
   document.getElementById('checkoutStep1').style.display = 'none';
   document.getElementById('checkoutStep2').style.display = 'block';
   document.getElementById('paymentActionContainer').style.display = 'block';
-  document.getElementById('checkoutTitle').innerHTML = '💳 Pembayaran';
+  document.getElementById('checkoutTitle').innerHTML = 'Pembayaran';
 };
 
 window.goToAddressStep = function () {
   document.getElementById('checkoutStep2').style.display = 'none';
   document.getElementById('paymentActionContainer').style.display = 'none';
   document.getElementById('checkoutStep1').style.display = 'block';
-  document.getElementById('checkoutTitle').innerHTML = '📍 Alamat Pengiriman';
+  document.getElementById('checkoutTitle').innerHTML = 'Alamat Pengiriman';
 };
 
-// Reset field2 form pembayaran (nama pengirim/pembayar + file bukti) supaya
-// tidak "nyangkut" dari transaksi sebelumnya dan lolos validasi tanpa upload ulang.
 function resetPaymentForm() {
   const senderName = document.getElementById('senderName');
   const transferProof = document.getElementById('transferProof');
@@ -391,8 +686,6 @@ window.switchPaymentTab = function (tab, clickedEl) {
   if (tab === 'bank') { document.getElementById('bankPayment').classList.add('active'); selectedPaymentProvider = 'bri'; }
   else if (tab === 'ewallet') { document.getElementById('ewalletPayment').classList.add('active'); selectedPaymentProvider = 'gopay'; }
   else if (tab === 'qris') { document.getElementById('qrisPayment').classList.add('active'); selectedPaymentProvider = 'qris'; }
-  // Ganti metode/tab -> detail (rekening/QRIS) yg mungkin sudah terbuka harus
-  // disembunyikan lagi sampai pembeli menekan "Konfirmasi Pembayaran" ulang.
   resetPaymentReveal();
 };
 
@@ -412,9 +705,6 @@ function updateBankInfo(bank, settings) {
   }
 }
 
-// Sembunyikan lagi kotak detail (rekening/QRIS) & kembalikan placeholder +
-// label tombol ke kondisi awal. Dipanggil setiap kali metode/opsi pembayaran
-// diganti, supaya detail lama tidak nyangkut kebawa ke metode yang baru dipilih.
 function resetPaymentReveal() {
   paymentDetailsRevealed = false;
   const bankPh = document.getElementById('bankDetailPlaceholder');
@@ -429,9 +719,6 @@ function resetPaymentReveal() {
   if (btn) btn.textContent = 'Konfirmasi Pembayaran';
 }
 
-// Dipanggil dari processPayment() saat tombol "Konfirmasi Pembayaran" diklik
-// PERTAMA KALI: ambil data rekening/QRIS dari Firestore lalu tampilkan.
-// Klik KEDUA baru benar-benar mengirim pesanan (lihat processPayment()).
 async function revealPaymentDetails() {
   const settings = await getPaymentSettings();
   if (selectedPaymentMethod === 'bank') {
@@ -469,8 +756,6 @@ window.downloadQRIS = function () {
 
 window.processPayment = async function () {
   const btn = document.getElementById('paymentSubmitBtn');
-  // Klik PERTAMA: baru tampilkan nomor rekening / kode QRIS, jangan kirim
-  // pesanan dulu. Klik KEDUA (label tombol sudah berubah) baru lanjut kirim.
   if (!paymentDetailsRevealed) {
     btn.disabled = true; btn.textContent = 'Memuat...';
     await revealPaymentDetails();
@@ -522,12 +807,23 @@ window.closeChannelChoice = function () {
   if (wasActive) window.unlockBodyScroll();
 };
 
+// Hapus hanya item yang dibeli dari keranjang (Tahap 2 poin 6)
+function _removePurchasedItems(purchasedItems) {
+  const purchased = new Set(
+    purchasedItems.map(i => i.id + '::' + (i.variant || ''))
+  );
+  cartItems = cartItems.filter(ci => !purchased.has(ci.id + '::' + (ci.variant || '')));
+  saveCartToStorage();
+  updateCartBadge();
+  renderCart();
+}
+
 window.sendViaWhatsApp = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
   const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'whatsapp');
   sendPaymentToWhatsApp(saved.invoiceNumber);
-  if (!order.isBuyNow) { cartItems = []; saveCartToStorage(); updateCartBadge(); }
+  if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
   window.isBuyNowMode = false; window.tempBuyNowCart = [];
   window._pendingOrder = null;
@@ -538,7 +834,7 @@ window.sendViaChat = async function () {
   window.closeChannelChoice();
   const order = window._pendingOrder;
   const saved = await _saveOrderToFirestore(order.items, order.total, order.method, 'chat');
-  if (!order.isBuyNow) { cartItems = []; saveCartToStorage(); updateCartBadge(); }
+  if (!order.isBuyNow) { _removePurchasedItems(order.items); }
   window.closePaymentModal();
   const chatBtn = document.getElementById('chatBubbleBtn');
   if (chatBtn) chatBtn.style.display = 'flex';
@@ -556,13 +852,13 @@ function sendPaymentToWhatsApp(invoiceNumber) {
   const shipAddress = document.getElementById('shipAddress').value.trim();
   const shipDetail = document.getElementById('shipDetail').value.trim();
   const shipNote = document.getElementById('shipNote').value.trim();
-  let message = '💳 *PESANAN BARU (SADEWA ELEKTRONIK)*\n';
+  let message = '*PESANAN BARU (SADEWA ELEKTRONIK)*\n';
   if (invoiceNumber) message += `No. Invoice: ${invoiceNumber}\n`;
-  message += '━━━━━━━━━━━━━━━━━━━━\n\n*📍 Alamat Pengiriman:*\n';
+  message +='━━━━━━━━━━━━━━━━━━━━\n\n* Alamat Pengiriman:*\n';
   message += `Nama: ${shipName}\nNo. HP: ${shipPhone}\nProv/Kota/Kec: ${shipRegion}\nAlamat Lengkap:\n${shipAddress}\n`;
   if (shipDetail) message += `Patokan: ${shipDetail}\n`;
   if (shipNote) message += `Catatan Kurir: ${shipNote}\n`;
-  message += '\n━━━━━━━━━━━━━━━━━━━━\n*📦 Detail Pesanan:*\n';
+  message +='\n━━━━━━━━━━━━━━━━━━━━\n* Detail Pesanan:*\n';
   const items = window.isBuyNowMode ? (window.tempBuyNowCart || []) : cartItems;
   items.forEach((item, i) => {
     message += `${i + 1}. ${item.name}`;
@@ -572,19 +868,18 @@ function sendPaymentToWhatsApp(invoiceNumber) {
   const subtotal = items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
   const shipping = window._sadewaShippingCost;
   if (shipping && shipping.cost > 0) {
-    message += `\n*🚚 Pengiriman:*\n${shipping.courier} - ${shipping.service}\nTujuan: ${shipping.destinationLabel}\nOngkir: Rp ${shipping.cost.toLocaleString('id-ID')}\n`;
+    message +=`\n* Pengiriman:*\n${shipping.courier} - ${shipping.service}\nTujuan: ${shipping.destinationLabel}\nOngkir: Rp ${shipping.cost.toLocaleString('id-ID')}\n`;
   }
   const total = subtotal + (shipping && shipping.cost > 0 ? shipping.cost : 0);
   message += `━━━━━━━━━━━━━━━━━━━━\n*Total: Rp ${total.toLocaleString('id-ID')}*\n\n*Metode Pembayaran:*\n`;
-  if (selectedPaymentMethod === 'bank') message += `🏦 Transfer ${((_sadewaPaymentSettings && _sadewaPaymentSettings.banks[selectedPaymentProvider]) || DEFAULT_PAYMENT_SETTINGS.banks[selectedPaymentProvider])?.bankName || ''}\nNama: ${document.getElementById('senderName').value}\n`;
-  else if (selectedPaymentMethod === 'ewallet') message += `📱 ${selectedPaymentProvider.toUpperCase()}\nNomor: ${document.getElementById('ewalletPhone').value}\nNama: ${document.getElementById('ewalletName').value}\n`;
-  else if (selectedPaymentMethod === 'qris') message += `📲 QRIS\nNama: ${document.getElementById('qrisName').value || '-'}\n`;
-  message += '\n━━━━━━━━━━━━━━━━━━━━\n🙏 Terima kasih berbelanja di Sadewa Elektronik!';
+  if (selectedPaymentMethod === 'bank') message += `Transfer ${((_sadewaPaymentSettings && _sadewaPaymentSettings.banks[selectedPaymentProvider]) || DEFAULT_PAYMENT_SETTINGS.banks[selectedPaymentProvider])?.bankName || ''}\nNama: ${document.getElementById('senderName').value}\n`;
+  else if (selectedPaymentMethod === 'ewallet') message += `${selectedPaymentProvider.toUpperCase()}\nNomor: ${document.getElementById('ewalletPhone').value}\nNama: ${document.getElementById('ewalletName').value}\n`;
+  else if (selectedPaymentMethod === 'qris') message += `QRIS\nNama: ${document.getElementById('qrisName').value || '-'}\n`;
+  message +='\n━━━━━━━━━━━━━━━━━━━━\n Terima kasih berbelanja di Sadewa Elektronik!';
   window.open(`https://wa.me/6285872189172?text=${encodeURIComponent(message)}`, '_blank');
 }
 
 window.checkoutWithPayment = function () {
-  if (cartItems.length === 0) { alert('Keranjang Anda masih kosong!'); return; }
   window.isBuyNowMode = false; window.tempBuyNowCart = [];
   window.toggleCart();
   window.openPaymentModal();
@@ -606,9 +901,6 @@ document.addEventListener('click', function (e) {
   }
 });
 
-// ============================================================
-// PRODUK & SEARCH
-// ============================================================
 let currentPage = 1;
 const itemsPerPage = 12;
 
@@ -618,18 +910,10 @@ function init() {
     collection, query, orderBy, onSnapshot, where, getDocs,
     updateDoc, doc, addDoc, setDoc, serverTimestamp, increment, writeBatch
   };
-  // Dibutuhkan Script.js (Chat Page System) untuk dapat ID sesi pembeli.
-  // Sengaja tidak pakai Firebase Auth UID — _getBuyerSession() sudah
-  // membuat & menyimpan ID unik sendiri di localStorage, jadi tinggal
-  // dibungkus jadi Promise biar cocok dengan `await ...WaitForUID()`.
   window._sadewaWaitForUID = async function () { return _getBuyerSession(); };
-
-  // initChat() dijalankan PALING AWAL & dibungkus try/catch di dalamnya (lihat definisi
-  // initChat) supaya tombol fitur pesan (chat bubble) tetap pasti muncul & bisa dibuka,
-  // walaupun ada gangguan koneksi/izin Firestore saat memuat riwayat chat.
   initChat();
   initSearchBar();
-  loadCartFromStorage();
+  loadCartFromStorage(null);
 
   try {
     onSnapshot(query(prodCol, orderBy("createdAt", "desc")), (snapshot) => {
@@ -651,10 +935,6 @@ window.filterCategory = function (category, btn) {
   currentPage = 1;
   applyFilters();
 };
-
-// Filter gabungan beberapa kategori sekaligus (dipakai oleh shortcut kategori di hero:
-// "Peralatan Rumah Tangga", "Peralatan Listrik", "Peralatan Pertukangan"). Tidak mengganggu
-// filterCategory() yang dipakai tombol kategori tunggal di category bar.
 window.filterCategoryGroup = function (categories) {
   activeCategory = categories; // array = mode filter grup
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
@@ -675,14 +955,6 @@ window.applyFilters = function () {
   const sm = document.getElementById('searchMeta');
   if (sm) sm.textContent = `Menampilkan ${filteredProducts.length} dari ${products.length}`;
 };
-
-// ============================================================
-// SEARCH SUGGEST — dropdown saran produk yang mengikuti ketikan
-// user di search bar, dan langsung membuka detail produk begitu
-// dipilih. Search bar ada di <nav> yang position:sticky, jadi
-// selalu terlihat & bisa dipakai dari section manapun user
-// sedang berada (tidak perlu scroll balik ke atas dulu).
-// ============================================================
 let _searchDebounce = null;
 let _searchActiveIndex = -1;
 let _searchSuggestItems = [];
@@ -729,7 +1001,7 @@ function _renderSearchSuggest(rawQuery) {
   box.innerHTML = _searchSuggestItems.map((p, i) => {
     const thumb = (p.media && p.media.startsWith('data:image'))
       ? `<img src="${p.media}" alt="${p.name}">`
-      : `<span class="search-suggest-emoji">${p.media || '⚡'}</span>`;
+      : `<span class="search-suggest-emoji">${p.media || ''}</span>`;
     const price = p.displayPrice || `Rp ${(p.price || 0).toLocaleString('id-ID')}`;
     return `
       <div class="search-suggest-item" data-idx="${i}" data-id="${p.id}">
@@ -749,10 +1021,6 @@ function _renderSearchSuggest(rawQuery) {
   const seeAll = document.getElementById('searchSuggestSeeAll');
   if (seeAll) seeAll.addEventListener('click', () => _goToProductGridWithQuery(rawQuery));
 }
-
-// Dipanggil saat user memilih salah satu saran: langsung buka detail
-// produk tersebut, dari section manapun user sedang berada di halaman
-// (modal detail bersifat fixed-overlay, jadi tidak perlu scroll).
 function _pickSearchSuggestion(productId) {
   const si = document.getElementById('productSearch');
   const p = products.find(x => x.id === productId);
@@ -762,9 +1030,6 @@ function _pickSearchSuggestion(productId) {
   _hideSearchSuggest();
   if (typeof window.openProductDetail === 'function') window.openProductDetail(productId);
 }
-
-// "Lihat semua hasil" — scroll ke grid produk dengan filter pencarian aktif,
-// dipakai kalau user memang mau membandingkan beberapa produk sekaligus.
 function _goToProductGridWithQuery(rawQuery) {
   const si = document.getElementById('productSearch');
   if (si) si.value = rawQuery;
@@ -845,7 +1110,7 @@ window.renderProducts = function () {
   grid.innerHTML = paginatedList.map(p => {
     const mediaContent = p.media && p.media.startsWith('data:image')
       ? `<img src="${p.media}" style="width:100%;height:100%;object-fit:cover;">`
-      : `<div style="font-size:5rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || '⚡'}</div>`;
+      : `<div style="font-size:5rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || ''}</div>`;
     const priceToShow = p.displayPrice || `Rp ${p.price.toLocaleString('id-ID')}`;
     const descFull = p.description || '';
     const descIsLong = descFull.length > 60;
@@ -858,14 +1123,14 @@ window.renderProducts = function () {
     return `<div class="product-card" onclick="openProductDetail('${p.id}')" style="cursor:pointer;">
       <div class="product-image" id="productImg-${p.id}" style="height:200px;overflow:hidden;position:relative;">
         ${mediaContent}
-        ${p.video && p.video.startsWith('data:video') ? '<div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.7);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;z-index:5;">🎬 Video</div>' : ''}
+        ${p.video && p.video.startsWith('data:video') ?'<div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.7);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;z-index:5;"> Video</div>':''}
       </div>
       <div class="product-info">
         <h3 class="product-title">${p.name}</h3>
         <p class="product-desc">${descPreview}${readMoreLink}</p>
         <div class="product-price-wrapper">
           <div class="product-price" id="productPrice-${p.id}" style="margin-bottom:0">${priceToShow}</div>
-          <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart('${p.id}')" title="Tambah ke Keranjang">🛒</button>
+          <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart('${p.id}')" title="Tambah ke Keranjang" aria-label="Tambah ke keranjang"><svg class="icon-cart" aria-hidden="true" focusable="false" width="18" height="18"><use href="#icon-cart"/></svg></button>
         </div>
         <button class="btn" onclick="event.stopPropagation(); buyDirectly('${p.id}')">Beli Sekarang</button>
       </div>
@@ -911,17 +1176,11 @@ window.goToPage = function (page) {
 };
 
 window.updateProductImage = function () {};
-
-// ============================================================
-// PRODUCT DETAIL MODAL (Shopee-style)
-// Menampilkan deskripsi produk LENGKAP (tidak dipotong ke 60 karakter
-// seperti di kartu produk), lengkap dengan galeri media & pilihan varian.
-// ============================================================
 window.currentDetailProductId = null;
 
 function _detailVariantOptions(product) {
   const opts = [];
-  if (product.video && product.video.startsWith('data:video')) opts.push('🎬 Video Produk');
+  if (product.video && product.video.startsWith('data:video')) opts.push('Video Produk');
   if (product.variantPrices && Object.keys(product.variantPrices).length > 0) opts.push(...Object.keys(product.variantPrices));
   else opts.push(...getVariantOptions(product.category));
   return opts;
@@ -936,11 +1195,8 @@ window.openProductDetail = function (productId) {
   document.getElementById('detailTitle').textContent = p.name || '';
   document.getElementById('detailPrice').textContent = p.displayPrice || `Rp ${p.price.toLocaleString('id-ID')}`;
   document.getElementById('detailStock').textContent = (typeof p.stock === 'number') ? `Stok tersedia: ${p.stock}` : '';
-
-  // Deskripsi LENGKAP — pakai textContent (bukan substring) supaya tidak terpotong sama sekali.
   document.getElementById('detailDesc').textContent = p.description || 'Belum ada deskripsi untuk produk ini.';
 
-  // -- Galeri media (gambar utama, video, gambar varian) --
   const mainView = document.getElementById('detailMainView');
   const thumbStrip = document.getElementById('detailThumbStrip');
   const thumbs = [];
@@ -954,7 +1210,7 @@ window.openProductDetail = function (productId) {
 
   function showMedia(item) {
     if (!item) {
-      mainView.innerHTML = `<div style="font-size:6rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || '⚡'}</div>`;
+      mainView.innerHTML = `<div style="font-size:6rem;display:flex;align-items:center;justify-content:center;height:100%;">${p.media || ''}</div>`;
       return;
     }
     mainView.innerHTML = item.type === 'video'
@@ -976,7 +1232,6 @@ window.openProductDetail = function (productId) {
     });
   });
 
-  // -- Pilihan varian (kalau ada) --
   const variantOptions = _detailVariantOptions(p);
   const variantsBox = document.getElementById('detailVariants');
   variantsBox.innerHTML = variantOptions.length
@@ -1002,7 +1257,7 @@ window.closeProductDetail = function () {
 
 function _resolveVariant(product, variantFromModal) {
   let variantOptions = [];
-  if (product.video && product.video.startsWith('data:video')) variantOptions.push('🎬 Video Produk');
+  if (product.video && product.video.startsWith('data:video')) variantOptions.push('Video Produk');
   if (product.variantPrices && Object.keys(product.variantPrices).length > 0)
     variantOptions.push(...Object.keys(product.variantPrices));
   else {
@@ -1011,9 +1266,6 @@ function _resolveVariant(product, variantFromModal) {
   }
   let selectedVariant = variantFromModal || '';
   if (!selectedVariant && variantOptions.length > 0) {
-    // Jika ada elemen pilihan varian (mis. di modal detail produk) dan sudah dipilih user, hormati pilihan itu.
-    // Jika tidak ada / belum dipilih, varian PERTAMA otomatis jadi default agar Beli Sekarang / Tambah Keranjang
-    // tetap berfungsi dengan 1 klik tanpa mewajibkan user memilih varian dulu.
     const selectEl = document.getElementById('variant-' + product.id);
     selectedVariant = (selectEl && selectEl.value) ? selectEl.value : variantOptions[0];
   }
@@ -1023,7 +1275,7 @@ function _resolveVariant(product, variantFromModal) {
   let itemMedia = product.media;
   if (selectedVariant && product.variantImages && product.variantImages[selectedVariant])
     itemMedia = product.variantImages[selectedVariant];
-  else if (selectedVariant === '🎬 Video Produk' && product.video)
+  else if (selectedVariant === 'Video Produk' && product.video)
     itemMedia = product.video;
   return { selectedVariant, finalPrice, itemMedia };
 }
@@ -1033,14 +1285,10 @@ function playAddToCartSound() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
-    // Master gain supaya volume keseluruhan bel tetap terkontrol & tidak pecah
     const master = ctx.createGain();
     master.gain.setValueAtTime(1, now);
     master.connect(ctx.destination);
 
-    // Frekuensi dasar bel + beberapa overtone tidak-harmonis (inharmonic)
-    // supaya terdengar seperti bel/lonceng sungguhan, bukan bunyi "bip" elektronik.
     const bellPartials = [
       { freq: 830,  gain: 0.30, decay: 1.1 },  // nada dasar bel
       { freq: 1660, gain: 0.16, decay: 0.9 },  // oktaf
@@ -1054,10 +1302,8 @@ function playAddToCartSound() {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(p.freq, now);
-      // Serangan (attack) sangat cepat khas dentingan bel dipukul
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(p.gain, now + 0.008);
-      // Peluruhan (decay) natural menyerupai dengungan bel
       gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
       osc.connect(gain);
       gain.connect(master);
@@ -1078,7 +1324,7 @@ window.addToCart = function (productId, variantFromModal) {
   else cartItems.push({ id: productId, name: product.name, price: finalPrice, variant: selectedVariant, quantity: 1, media: itemMedia });
   saveCartToStorage(); updateCartBadge(); renderCart();
   playAddToCartSound();
-  window.showBuyerToast(`✅ ${product.name}${selectedVariant ? ' (' + selectedVariant + ')' : ''} ditambahkan ke keranjang`);
+  window.showBuyerToast(`${product.name}${selectedVariant ? ' (' + selectedVariant + ')' : ''} ditambahkan ke keranjang`);
 };
 
 window.buyDirectly = function (productId, variantFromModal) {
@@ -1102,9 +1348,6 @@ window.buyDirectly = function (productId, variantFromModal) {
   if (!wasActive) window.lockBodyScroll();
 };
 
-// ============================================================
-// ADMIN LOGIN / LOGOUT
-// ============================================================
 window.showLoginModal = function () {
   document.getElementById('loginModal').classList.add('active');
   document.getElementById('loginUsername').value = '';
@@ -1121,7 +1364,7 @@ window.handleLogin = async function () {
   const user = document.getElementById('loginUsername').value.trim();
   const pass = document.getElementById('loginPassword').value;
   const loginBtn = document.querySelector('.btn-login');
-  if (!user || !pass) { alert('⚠️ Silakan isi username dan password!'); return; }
+  if (!user || !pass) { alert('Silakan isi username dan password!'); return; }
   if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = '⏳ Memverifikasi...'; }
   try {
     // [PATCH KEAMANAN] Satu-satunya jalur login sekarang Firebase Authentication.
@@ -1139,11 +1382,11 @@ window.handleLogin = async function () {
       renderAdminProductList();
       updateAdminStats();
       window.loadAdminOrders();
-      showAdminNotif('✅ Login berhasil');
+      showAdminNotif('Login berhasil');
     }
   } catch (error) {
     console.error('handleLogin:', error);
-    showAdminNotif('❌ Username atau password salah!', true);
+    showAdminNotif('Username atau password salah!', true);
   } finally {
     if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = 'Masuk'; }
   }
@@ -1156,7 +1399,7 @@ window.adminLogout = async function () {
     document.getElementById('adminPage').classList.remove('active');
     document.getElementById('mainWebsite').classList.add('active');
     window.resetAdminForm();
-    showAdminNotif('👋 Logout berhasil');
+    showAdminNotif('Logout berhasil');
   } catch (error) {
     adminAuthenticated = false;
     document.getElementById('adminPage').classList.remove('active');
@@ -1176,9 +1419,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (lu) lu.addEventListener('keydown', e => { if (e.key === 'Enter') window.handleLogin(); });
 });
 
-// ============================================================
-// ADMIN: STATS & PRODUCT LIST
-// ============================================================
 function updateAdminStats() {
   document.getElementById('statTotalProd').textContent = products.length;
   document.getElementById('statLampu').textContent = products.filter(p => p.category === 'Lampu').length;
@@ -1197,11 +1437,11 @@ window.renderAdminProductList = function () {
   });
   document.getElementById('productCountLabel').textContent = list.length;
   const container = document.getElementById('adminProductList');
-  if (!list.length) { container.innerHTML = '<div class="admin-empty-state"><div class="admin-empty-icon">📦</div><p>Tidak ada produk.</p></div>'; return; }
+  if (!list.length) { container.innerHTML ='<div class="admin-empty-state"><div class="admin-empty-icon"></div><p>Tidak ada produk.</p></div>'; return; }
   container.innerHTML = list.map(p => {
     const thumb = p.media && p.media.startsWith('data:image')
       ? `<div class="admin-product-thumb"><img src="${p.media}" alt="${p.name}"></div>`
-      : `<div class="admin-product-thumb" style="background:var(--surface2);">${p.media || '⚡'}</div>`;
+      : `<div class="admin-product-thumb" style="background:var(--surface2);">${p.media || ''}</div>`;
     const varCount = p.variantPrices ? Object.keys(p.variantPrices).length : 0;
     return `<div class="admin-product-item">${thumb}
       <div class="admin-product-meta">
@@ -1210,16 +1450,13 @@ window.renderAdminProductList = function () {
       </div>
       <div class="admin-product-price">Rp ${p.price.toLocaleString('id-ID')}</div>
       <div class="admin-product-actions">
-        <button class="admin-btn-edit" onclick="editProduct('${p.id}')">✏️ Edit</button>
-        <button class="admin-btn-danger" onclick="deleteProduct('${p.id}','${p.name.replace(/'/g, "\\'")}')">🗑️</button>
+        <button class="admin-btn-edit"onclick="editProduct('${p.id}')"> Edit</button>
+        <button class="admin-btn-danger"onclick="deleteProduct('${p.id}','${p.name.replace(/'/g,"\\'")}')"></button>
       </div>
     </div>`;
   }).join('');
 };
 
-// ============================================================
-// ADMIN: VARIANT MANAGER
-// ============================================================
 window.toggleVariantManager = function () {
   const checked = document.getElementById('hasVariants').checked;
   document.getElementById('variantManagerSection').style.display = checked ? 'block' : 'none';
@@ -1234,7 +1471,7 @@ window.addVariantRow = function () {
   div.innerHTML = `
     <div class="variant-block-header">
       <span class="variant-block-name">Varian #${variantCounter}</span>
-      <button type="button" class="admin-btn-danger" onclick="removeVariantRow('${id}')">✕ Hapus</button>
+      <button type="button"class="admin-btn-danger"onclick="removeVariantRow('${id}')"> Hapus</button>
     </div>
     <div class="admin-form-row">
       <div>
@@ -1246,13 +1483,13 @@ window.addVariantRow = function () {
         <input type="text" id="vprice_${id}" placeholder="15.000" inputmode="numeric" oninput="formatRupiahInput(this)">
       </div>
     </div>
-    <div class="variant-img-label">📷 Gambar Varian (opsional)</div>
+    <div class="variant-img-label"> Gambar Varian (opsional)</div>
     <div class="variant-img-upload-row">
-      <div class="variant-img-preview" id="vimgpreview_${id}">🖼️</div>
+      <div class="variant-img-preview"id="vimgpreview_${id}"></div>
       <div style="flex:1;">
         <input type="file" id="vimg_${id}" accept="image/*" style="display:none;" onchange="previewVariantImage('${id}',this)">
-        <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.78rem;" onclick="document.getElementById('vimg_${id}').click()">📁 Upload Gambar Varian</button>
-        <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;border-color:rgba(239,68,68,0.3);" onclick="clearVariantImage('${id}')">✕ Hapus Gambar</button>
+        <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.78rem;"onclick="document.getElementById('vimg_${id}').click()"> Upload Gambar Varian</button>
+        <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"onclick="clearVariantImage('${id}')"> Hapus Gambar</button>
       </div>
     </div>`;
   document.getElementById('variantList').appendChild(div);
@@ -1282,9 +1519,6 @@ function collectVariants() {
   return { variantPrices, variantImages: variantImagesOut };
 }
 
-// ============================================================
-// ADMIN: IMAGE & VIDEO
-// ============================================================
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const MAX_IMAGE_WIDTH = 1024, MAX_IMAGE_HEIGHT = 1024;
 
@@ -1308,8 +1542,8 @@ window.compressImage = function (base64String, callback, maxW = MAX_IMAGE_WIDTH,
 window.previewMainImage = function (input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
-  if (file.size > MAX_FILE_SIZE) { showAdminNotif('❌ File terlalu besar!', true); input.value = ''; return; }
-  if (!file.type.startsWith('image/')) { showAdminNotif('❌ File harus berupa gambar!', true); input.value = ''; return; }
+  if (file.size > MAX_FILE_SIZE) { showAdminNotif('File terlalu besar!', true); input.value = ''; return; }
+  if (!file.type.startsWith('image/')) { showAdminNotif('File harus berupa gambar!', true); input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = e => {
     const box = document.getElementById('mainImgPreviewBox');
@@ -1317,10 +1551,10 @@ window.previewMainImage = function (input) {
     window.compressImage(e.target.result, compressed => {
       mainImageBase64 = compressed;
       document.getElementById('mainImgPreviewBox').innerHTML = `<img src="${compressed}" style="width:100%;height:100%;object-fit:cover;">`;
-      showAdminNotif(`✅ Gambar berhasil dimuat!`);
+      showAdminNotif('Gambar berhasil dimuat!');
     });
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca file!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca file!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
@@ -1328,7 +1562,7 @@ window.previewVariantImage = function (id, input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
   if (file.size > MAX_FILE_SIZE || !file.type.startsWith('image/')) {
-    showAdminNotif('❌ File tidak valid!', true); input.value = ''; return;
+    showAdminNotif('File tidak valid!', true); input.value = ''; return;
   }
   const reader = new FileReader();
   reader.onload = e => {
@@ -1336,17 +1570,17 @@ window.previewVariantImage = function (id, input) {
       variantImages[id] = compressed;
       const prev = document.getElementById('vimgpreview_' + id);
       if (prev) prev.innerHTML = `<img src="${compressed}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">`;
-      showAdminNotif('✅ Gambar varian dimuat!');
+      showAdminNotif('Gambar varian dimuat!');
     });
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca file!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca file!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
 window.clearVariantImage = function (id) {
   delete variantImages[id];
   const prev = document.getElementById('vimgpreview_' + id);
-  if (prev) prev.innerHTML = '🖼️';
+  if (prev) prev.innerHTML ='';
   const input = document.getElementById('vimg_' + id);
   if (input) input.value = '';
 };
@@ -1354,8 +1588,8 @@ window.clearVariantImage = function (id) {
 window.previewMainVideo = function (input) {
   if (!input.files?.[0]) return;
   const file = input.files[0];
-  if (file.size > MAX_FILE_SIZE) { showAdminNotif(`❌ File terlalu besar!`, true); input.value = ''; return; }
-  if (!file.type.startsWith('video/')) { showAdminNotif('❌ Harus berupa video!', true); input.value = ''; return; }
+  if (file.size > MAX_FILE_SIZE) { showAdminNotif(`File terlalu besar!`, true); input.value =''; return; }
+  if (!file.type.startsWith('video/')) { showAdminNotif('Harus berupa video!', true); input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = e => {
     mainVideoBase64 = e.target.result;
@@ -1368,23 +1602,20 @@ window.previewMainVideo = function (input) {
         <div style="position:absolute;top:5px;right:5px;background:rgba(0,0,0,0.7);color:#fff;padding:3px 8px;border-radius:4px;font-size:0.75rem;">${sizeMB}MB</div>
       </div>`;
     document.getElementById('clearVideoBtn').style.display = 'block';
-    showAdminNotif(`✅ Video berhasil dimuat! (${sizeMB}MB)`);
+    showAdminNotif(`Video berhasil dimuat! (${sizeMB}MB)`);
   };
-  reader.onerror = () => { showAdminNotif('❌ Gagal membaca video!', true); input.value = ''; };
+  reader.onerror = () => { showAdminNotif('Gagal membaca video!', true); input.value = ''; };
   reader.readAsDataURL(file);
 };
 
 window.clearMainVideo = function () {
   mainVideoBase64 = '';
-  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">🎬<br>Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
+  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
   document.getElementById('adminMainVideo').value = '';
   document.getElementById('clearVideoBtn').style.display = 'none';
-  showAdminNotif('🗑️ Video dihapus');
+  showAdminNotif('Video dihapus');
 };
 
-// ============================================================
-// ADMIN: SAVE / EDIT / DELETE / RESET
-// ============================================================
 window.saveProduct = async function () {
   const name = document.getElementById('adminName').value.trim();
   const category = document.getElementById('adminCategory').value;
@@ -1395,20 +1626,20 @@ window.saveProduct = async function () {
   const emoji = document.getElementById('adminEmoji').value.trim();
   const editId = document.getElementById('editProductId').value;
   const saveBtn = document.querySelector('[onclick="saveProduct()"]');
-  if (!name) { showAdminNotif('❌ Nama produk wajib diisi!', true); return; }
-  if (!category) { showAdminNotif('❌ Kategori wajib dipilih!', true); return; }
-  if (!price || price <= 0) { showAdminNotif('❌ Harga harus lebih dari 0!', true); return; }
-  if (!adminAuthenticated) { showAdminNotif('❌ Login sebagai admin terlebih dahulu!', true); return; }
+  if (!name) { showAdminNotif('Nama produk wajib diisi!', true); return; }
+  if (!category) { showAdminNotif('Kategori wajib dipilih!', true); return; }
+  if (!price || price <= 0) { showAdminNotif('Harga harus lebih dari 0!', true); return; }
+  if (!adminAuthenticated) { showAdminNotif('Login sebagai admin terlebih dahulu!', true); return; }
   const hasVar = document.getElementById('hasVariants').checked;
   let variantPrices = {}, variantImgsData = {};
   if (hasVar) {
     const collected = collectVariants();
     variantPrices = collected.variantPrices; variantImgsData = collected.variantImages;
-    if (!Object.keys(variantPrices).length) { showAdminNotif('❌ Tambahkan minimal 1 varian!', true); return; }
+    if (!Object.keys(variantPrices).length) { showAdminNotif('Tambahkan minimal 1 varian!', true); return; }
   }
   const data = {
     name, category, price, stock, description: desc,
-    displayPrice: displayPrice || '', media: mainImageBase64 || emoji || '⚡',
+    displayPrice: displayPrice ||'', media: mainImageBase64 || emoji ||'',
     video: mainVideoBase64 || '',
     variantPrices: hasVar ? variantPrices : {},
     variantImages: hasVar ? variantImgsData : {},
@@ -1416,17 +1647,17 @@ window.saveProduct = async function () {
   };
   try {
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Menyimpan...'; }
-    if (editId) { await updateDoc(doc(db, 'sadewaProducts', editId), data); showAdminNotif('✅ Produk diperbarui!'); }
-    else { data.createdAt = serverTimestamp(); data.createdBy = currentUser?.uid || 'system'; await addDoc(prodCol, data); showAdminNotif('✅ Produk ditambahkan!'); }
+    if (editId) { await updateDoc(doc(db, 'sadewaProducts', editId), data); showAdminNotif('Produk diperbarui!'); }
+    else { data.createdAt = serverTimestamp(); data.createdBy = currentUser?.uid || 'system'; await addDoc(prodCol, data); showAdminNotif('Produk ditambahkan!'); }
     window.resetAdminForm();
   } catch (e) {
-    let msg = '❌ Gagal menyimpan produk!\n';
-    if (e.code === 'permission-denied') msg += '🔒 Cek Firestore Rules di Firebase Console.';
-    else if (e.code === 'unavailable') msg += '📡 Periksa koneksi internet Anda.';
+    let msg = 'Gagal menyimpan produk!\n';
+    if (e.code === 'permission-denied') msg += 'Cek Firestore Rules di Firebase Console.';
+    else if (e.code === 'unavailable') msg += 'Periksa koneksi internet Anda.';
     else msg += e.message || 'Error tidak diketahui';
     showAdminNotif(msg, true);
   } finally {
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Simpan Produk'; }
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Simpan Produk'; }
   }
 };
 
@@ -1448,12 +1679,12 @@ window.editProduct = function (productId) {
   } else {
     mainImageBase64 = '';
     document.getElementById('adminEmoji').value = p.media || '';
-    document.getElementById('mainImgPreviewBox').innerHTML = `<div class="placeholder-text">🖼️<br>Klik untuk upload gambar</div>`;
+    document.getElementById('mainImgPreviewBox').innerHTML =`<div class="placeholder-text"><br>Klik untuk upload gambar</div>`;
   }
   if (p.video?.startsWith('data:video')) {
     mainVideoBase64 = p.video;
     const videoSize = (p.video.length / (1024 * 1024)).toFixed(2);
-    document.getElementById('mainVideoPreviewBox').innerHTML = `<video controls style="width:100%;height:100%;border-radius:6px;"><source src="${p.video}" type="video/mp4"></video><div style="margin-top:0.3rem;font-size:0.8rem;color:var(--gray);">📹 ${videoSize}MB</div>`;
+    document.getElementById('mainVideoPreviewBox').innerHTML =`<video controls style="width:100%;height:100%;border-radius:6px;"><source src="${p.video}"type="video/mp4"></video><div style="margin-top:0.3rem;font-size:0.8rem;color:var(--gray);"> ${videoSize}MB</div>`;
     document.getElementById('clearVideoBtn').style.display = 'block';
   }
   if (p.variantPrices && Object.keys(p.variantPrices).length > 0) {
@@ -1470,38 +1701,38 @@ window.editProduct = function (productId) {
       div.innerHTML = `
         <div class="variant-block-header">
           <span class="variant-block-name">${vname}</span>
-          <button type="button" class="admin-btn-danger" onclick="removeVariantRow('${id}')">✕ Hapus</button>
+          <button type="button"class="admin-btn-danger"onclick="removeVariantRow('${id}')"> Hapus</button>
         </div>
         <div class="admin-form-row">
           <div><div class="variant-row-label">Nama Varian</div><input type="text" id="vname_${id}" value="${vname}" oninput="updateVariantLabel('${id}',this.value)"></div>
           <div><div class="variant-row-label">Harga (Rp)</div><input type="text" id="vprice_${id}" value="${vprice ? vprice.toLocaleString('id-ID') : ''}" inputmode="numeric" oninput="formatRupiahInput(this)"></div>
         </div>
-        <div class="variant-img-label">📷 Gambar Varian</div>
+        <div class="variant-img-label"> Gambar Varian</div>
         <div class="variant-img-upload-row">
-          <div class="variant-img-preview" id="vimgpreview_${id}">${existingImg ? `<img src="${existingImg}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">` : '🖼️'}</div>
+          <div class="variant-img-preview"id="vimgpreview_${id}">${existingImg ?`<img src="${existingImg}"style="width:100%;height:100%;object-fit:cover;border-radius:6px;">`:''}</div>
           <div style="flex:1;">
             <input type="file" id="vimg_${id}" accept="image/*" style="display:none;" onchange="previewVariantImage('${id}',this)">
-            <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.78rem;" onclick="document.getElementById('vimg_${id}').click()">📁 Upload</button>
-            <button type="button" class="admin-btn-secondary" style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;" onclick="clearVariantImage('${id}')">✕ Hapus</button>
+            <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.78rem;"onclick="document.getElementById('vimg_${id}').click()"> Upload</button>
+            <button type="button"class="admin-btn-secondary"style="width:100%;font-size:0.75rem;margin-top:0.3rem;color:#ef4444;"onclick="clearVariantImage('${id}')"> Hapus</button>
           </div>
         </div>`;
       document.getElementById('variantList').appendChild(div);
     });
   }
-  document.getElementById('formCardTitle').textContent = '✏️ Edit Produk';
+  document.getElementById('formCardTitle').textContent ='Edit Produk';
   document.getElementById('formResetBtn').style.display = 'block';
   document.querySelector('.admin-grid')?.scrollIntoView({ behavior: 'smooth' });
 };
 
 window.deleteProduct = async function (productId, productName) {
-  if (!adminAuthenticated) { showAdminNotif('❌ Login sebagai admin!', true); return; }
+  if (!adminAuthenticated) { showAdminNotif('Login sebagai admin!', true); return; }
   if (!confirm(`Hapus produk "${productName}"?\n\nTidak dapat dibatalkan.`)) return;
   try {
     await deleteDoc(doc(db, 'sadewaProducts', productId));
-    showAdminNotif('🗑️ Produk dihapus!');
+    showAdminNotif('Produk dihapus!');
   } catch (e) {
-    let msg = '❌ Gagal menghapus!\n';
-    if (e.code === 'permission-denied') msg += '🔒 Cek Firestore Rules.';
+    let msg = 'Gagal menghapus!\n';
+    if (e.code === 'permission-denied') msg += 'Cek Firestore Rules.';
     else msg += e.message || 'Error tidak diketahui';
     showAdminNotif(msg, true);
   }
@@ -1513,19 +1744,19 @@ window.resetAdminForm = function (silent) {
     if (el) el.value = '';
   });
   mainImageBase64 = ''; mainVideoBase64 = ''; variantImages = {}; variantCounter = 0;
-  document.getElementById('mainImgPreviewBox').innerHTML = '<div class="placeholder-text">🖼️<br>Klik untuk upload gambar</div>';
-  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">🎬<br>Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
+  document.getElementById('mainImgPreviewBox').innerHTML ='<div class="placeholder-text"><br>Klik untuk upload gambar</div>';
+  document.getElementById('mainVideoPreviewBox').innerHTML = '<div class="placeholder-text">Klik untuk upload video<br><span style="font-size:0.7rem;color:var(--gray);">Maks 500MB</span></div>';
   document.getElementById('clearVideoBtn').style.display = 'none';
   document.getElementById('hasVariants').checked = false;
   document.getElementById('variantManagerSection').style.display = 'none';
   document.getElementById('variantList').innerHTML = '';
-  document.getElementById('formCardTitle').textContent = '➕ Tambah Produk Baru';
+  document.getElementById('formCardTitle').textContent = 'Tambah Produk Baru';
   document.getElementById('formResetBtn').style.display = 'none';
-  if (!silent) showAdminNotif('🔄 Form direset.');
+  if (!silent) showAdminNotif('Form direset.');
 };
 
 window.handleCategoryChange = function () {
-  const catEmojiMap = { 'Lampu': '💡', 'Kipas Angin': '💨', 'Kabel': '🔌', 'Saklar': '🎛️', 'Antena': '📡', 'Stopkontak': '🔋', 'Lainnya': '📦' };
+  const catEmojiMap = {'Lampu':'','Kipas Angin':'','Kabel':'','Saklar':'','Antena':'','Stopkontak':'','Lainnya':''};
   const cat = document.getElementById('adminCategory').value;
   const emojiInput = document.getElementById('adminEmoji');
   if (cat && catEmojiMap[cat] && !emojiInput.value) emojiInput.value = catEmojiMap[cat];
@@ -1545,9 +1776,6 @@ function showAdminNotif(msg, isError) {
   setTimeout(() => notif.classList.remove('show'), 3000);
 }
 
-// ============================================================
-// INVOICE & RIWAYAT PESANAN
-// ============================================================
 function _fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 function _fmtInvDate(d) {
   const dt = d && d.toDate ? d.toDate() : (d instanceof Date ? d : new Date(d));
@@ -1571,8 +1799,6 @@ function _paymentLabel(method, provider) {
   return base;
 }
 
-// Nomor invoice sequential & atomic, dijamin tidak bentrok walau ada
-// beberapa pesanan masuk hampir bersamaan (pakai Firestore transaction).
 async function _nextInvoiceNumber() {
   const counterRef = doc(db, 'sadewaCounters', 'invoiceCounter');
   const next = await runTransaction(db, async (tx) => {
@@ -1600,9 +1826,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
   const orderData = {
     invoiceNumber,
     buyerUid: _getBuyerSession(),
-    // Akun Google yang login saat transaksi (diwajibkan oleh requireBuyerLogin()
-    // di openPaymentModal/buyDirectly). Dicatat terpisah dari buyerUid (sesi lokal)
-    // supaya tiap pesanan bisa ditelusuri ke akun Gmail pembeli yang sebenarnya.
     buyerGoogleEmail: (currentUser && currentUser.providerData &&
       currentUser.providerData.some(p => p.providerId === 'google.com')) ? currentUser.email : null,
     buyerGoogleUid: (currentUser && currentUser.providerData &&
@@ -1618,9 +1841,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
     paymentMethod: method,
     paymentProvider: selectedPaymentProvider || '',
     channel,
-    // Semua order baru WAJIB masuk sini dulu (bukan langsung 'Diproses').
-    // Admin baru boleh menggesernya lewat dropdown di panel admin setelah
-    // memastikan ini pembeli asli, bukan spam bot / iseng.
     status: 'Ditangguhkan',
     createdAt: serverTimestamp()
   };
@@ -1629,7 +1849,6 @@ async function _saveOrderToFirestore(items, total, method, channel) {
     const docRef = await addDoc(collection(db, 'sadewaOrders'), orderData);
     savedId = docRef.id;
   } catch (e) { console.error('_saveOrderToFirestore:', e); }
-  // Pakai Date lokal untuk tampilan invoice langsung (serverTimestamp belum resolve di client sampai reload)
   return { id: savedId, ...orderData, createdAt: new Date() };
 }
 
@@ -1763,18 +1982,12 @@ window.loadAdminOrders = async function () {
     listEl.innerHTML = '<div class="admin-empty-state"><p>\u26a0\ufe0f Gagal memuat pesanan.</p></div>';
   }
 };
-// Helper tanggal lokal (bukan UTC) supaya cocok dengan nilai <input type="date">
-// dan tidak meleset karena selisih zona waktu WIB (UTC+7).
+
 function _localDateStr(dt) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
 }
 
-// Satu sumber logika filter dipakai bareng oleh renderAdminOrders() &
-// exportOrdersToCSV(), supaya daftar yang tampil di layar dan isi file CSV
-// SELALU sinkron (tidak ada kasus "kok yang ke-download beda sama yang di layar").
-// overrideStatus dipakai oleh tombol "Export Produk Terjual" untuk memaksa
-// status = 'Selesai' tanpa perlu mengubah dropdown filter di layar.
 function _getFilteredAdminOrders(overrideStatus) {
   const kw = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase();
   const filterStatus = overrideStatus || document.getElementById('adminOrderFilterStatus')?.value || 'all';
@@ -1852,8 +2065,8 @@ window.exportOrdersToCSV = function (overrideStatus, filenameTag) {
 
   if (!orders.length) {
     const msg = skippedCount > 0
-      ? `⚠️ Tidak ada pelanggan valid untuk di-export (${skippedCount} order lama dilewati karena belum ada data login Google)`
-      : '⚠️ Tidak ada data untuk di-export';
+      ?`Tidak ada pelanggan valid untuk di-export (${skippedCount} order lama dilewati karena belum ada data login Google)`
+      :'Tidak ada data untuk di-export';
     if (typeof window.showAdminNotif === 'function') showAdminNotif(msg, true);
     else alert(msg);
     return;
@@ -1901,7 +2114,7 @@ window.exportOrdersToCSV = function (overrideStatus, filenameTag) {
 
   if (typeof window.showAdminNotif === 'function') {
     const extra = skippedCount > 0 ? ` (${skippedCount} order lama dilewati)` : '';
-    showAdminNotif(`✅ ${orders.length} data pelanggan berhasil di-export${extra}`);
+    showAdminNotif(`${orders.length} data pelanggan berhasil di-export${extra}`);
   }
 };
 
@@ -1936,6 +2149,39 @@ window.updateOrderStatus = async function (id, status) {
 // CHAT SYSTEM
 // ============================================================
 let _buyerSessionId = null;
+
+// ── Guest Chat: pastikan setiap pembeli punya ownerUid Firebase Auth ──────────
+// Jika sudah login Google → pakai uid-nya.
+// Jika tamu → signInAnonymously agar Rules bisa memvalidasi kepemilikan chat.
+async function waitForAuth() {
+  return new Promise((resolve) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      unsubscribe();
+      resolve(user);
+    });
+  });
+}
+
+async function getChatUser() {
+  // Tunggu Firebase selesai cek sesi (hindari race condition saat halaman baru dimuat)
+  let user = await waitForAuth();
+  if (!user) {
+    // Tamu: buat identitas anonim permanen di browser ini
+    try {
+      const result = await signInAnonymously(auth);
+      user = result.user;
+    } catch (e) {
+      console.warn('signInAnonymously gagal:', e);
+    }
+  }
+  return user;
+}
+
+// Dapatkan ownerUid yang akan disimpan ke dokumen sadewaChats
+async function _getChatOwnerUid() {
+  const user = await getChatUser();
+  return user ? user.uid : null;
+}
 let _buyerChatOpen = false;
 let _acpActiveConvId = null;
 let _allConvs = [];
@@ -1983,10 +2229,10 @@ function _buildOrderCard(order) {
     `<div class="bcw-order-card-item">• ${_esc(i.name)}${i.variant ? ` (${_esc(i.variant)})` : ''} ×${i.qty} — Rp ${Number(i.price).toLocaleString('id-ID')}</div>`
   ).join('');
   return `<div class="bcw-order-card">
-    <div class="bcw-order-card-title">🧾 Detail Pesanan</div>
+    <div class="bcw-order-card-title"> Detail Pesanan</div>
     ${items}
     <div class="bcw-order-card-total">Total: Rp ${Number(order.total).toLocaleString('id-ID')}</div>
-    <div class="bcw-order-status">✅ Pesanan Dikonfirmasi</div>
+    <div class="bcw-order-status"> Pesanan Dikonfirmasi</div>
   </div>`;
 }
 
@@ -2115,8 +2361,16 @@ window.sendBuyerMessage = async function () {
   input.value = ''; input.style.height = 'auto';
   const sid = _getBuyerSession(), name = _getBuyerName();
   try {
-    await setDoc(doc(db, 'sadewaChats', sid), { sessionId: sid, buyerName: name, lastMessage: text, lastMessageAt: serverTimestamp(), adminUnread: increment(1), updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { text, sender: 'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    // Dapatkan ownerUid (anonim atau Google) untuk Security Rules
+    const ownerUid = await _getChatOwnerUid();
+    const chatMeta = { sessionId: sid, buyerName: name, lastMessage: text,
+      lastMessageAt: serverTimestamp(), adminUnread: increment(1), updatedAt: serverTimestamp() };
+    if (ownerUid) chatMeta.ownerUid = ownerUid;
+    await setDoc(doc(db, 'sadewaChats', sid), chatMeta, { merge: true });
+    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), {
+      text, sender: 'buyer', senderName: name,
+      createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true
+    });
   } catch (e) { console.error('sendBuyerMsg:', e); }
   finally { if (btn) btn.disabled = false; input?.focus(); }
 };
@@ -2128,9 +2382,14 @@ window.afterPaymentSuccessChat = async function (items, total, method) {
     const phone = document.getElementById('shipPhone')?.value?.trim() || '';
     const addr = document.getElementById('shipAddress')?.value?.trim() || '';
     _setBuyerName(name);
-    await setDoc(doc(db, 'sadewaChats', sid), { sessionId: sid, buyerName: name, buyerPhone: phone, lastMessage: '🧾 Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(), adminUnread: increment(2), updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { sender: 'buyer', senderName: name, orderCard: { items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })), total, method }, text: '🧾 Pesanan baru dikonfirmasi', createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
-    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { text: `📍 Alamat: ${name}\n📱 HP: ${phone}\n🏠 ${addr}`, sender: 'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    const ownerUid = await _getChatOwnerUid();
+    const chatMeta2 = { sessionId: sid, buyerName: name, buyerPhone: phone,
+      lastMessage: 'Pesanan baru dikonfirmasi', lastMessageAt: serverTimestamp(),
+      adminUnread: increment(2), updatedAt: serverTimestamp() };
+    if (ownerUid) chatMeta2.ownerUid = ownerUid;
+    await setDoc(doc(db, 'sadewaChats', sid), chatMeta2, { merge: true });
+    await addDoc(collection(db, 'sadewaChats', sid, 'messages'), { sender: 'buyer', senderName: name, orderCard: { items: items.map(i => ({ name: i.name, variant: i.variant || '', qty: i.quantity, price: i.price })), total, method }, text: 'Pesanan baru dikonfirmasi', createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
+    await addDoc(collection(db,'sadewaChats', sid,'messages'), { text:`Alamat: ${name}\nHP: ${phone}\n ${addr}`, sender:'buyer', senderName: name, createdAt: serverTimestamp(), readByAdmin: false, readByBuyer: true });
     _listenBuyerMsgs(sid);
     const chatBtn = document.getElementById('chatBubbleBtn');
     if (chatBtn) chatBtn.style.display = 'flex';
@@ -2165,7 +2424,7 @@ window.filterConversations = function () {
 function _renderConvList(convs) {
   const list = document.getElementById('acpConvList');
   if (!list) return;
-  if (!convs?.length) { list.innerHTML = `<div class="acp-empty-state"><div class="acp-empty-icon">💬</div><p style="font-size:.875rem;">Belum ada percakapan</p></div>`; return; }
+  if (!convs?.length) { list.innerHTML =`<div class="acp-empty-state"><div class="acp-empty-icon"></div><p style="font-size:.875rem;">Belum ada percakapan</p></div>`; return; }
   list.innerHTML = convs.map(c => {
     const active = c.id === _acpActiveConvId, unread = c.adminUnread || 0;
     const init2 = (c.buyerName || 'P')[0].toUpperCase();
@@ -2189,24 +2448,24 @@ window.openAdminConv = async function (cid) {
   const conv = _allConvs.find(c => c.id === cid) || {};
   const area = document.getElementById('acpChatArea');
   if (!area) return;
-  const waLink = conv.buyerPhone ? `<a href="https://wa.me/62${(conv.buyerPhone || '').replace(/^0/, '').replace(/\D/g, '')}" target="_blank" class="acp-action-btn">💬 WA</a>` : '';
+  const waLink = conv.buyerPhone ? `<a href="https://wa.me/62${(conv.buyerPhone || '').replace(/^0/, '').replace(/\D/g, '')}" target="_blank" class="acp-action-btn">WA</a>` : '';
   area.innerHTML = `
     <div class="acp-chat-header">
       <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--secondary),var(--darker));border:2px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:700;flex-shrink:0;">${(conv.buyerName || 'P')[0].toUpperCase()}</div>
-      <div><div class="acp-chat-customer-name">${_esc(conv.buyerName || 'Pelanggan')}</div><div class="acp-chat-customer-sub">${conv.buyerPhone ? '📱 ' + conv.buyerPhone : 'Tanpa nomor'}</div></div>
+      <div><div class="acp-chat-customer-name">${_esc(conv.buyerName ||'Pelanggan')}</div><div class="acp-chat-customer-sub">${conv.buyerPhone ?''+ conv.buyerPhone :'Tanpa nomor'}</div></div>
       <div class="acp-chat-actions">${waLink}</div>
     </div>
     <div class="acp-quick-replies">
-      <div class="acp-qr-chip" onclick="acpQR('Halo! Pesanan Anda sudah kami terima ✅')">✅ Terima pesanan</div>
-      <div class="acp-qr-chip" onclick="acpQR('Pesanan sedang kami proses 🔄')">🔄 Diproses</div>
-      <div class="acp-qr-chip" onclick="acpQR('Pesanan sudah dikirim 🚚 Mohon ditunggu ya!')">🚚 Dikirim</div>
-      <div class="acp-qr-chip" onclick="acpQR('Terima kasih sudah berbelanja di Sadewa Elektronik! 🙏')">🙏 Terima kasih</div>
-      <div class="acp-qr-chip" onclick="acpQR('Mohon maaf, stok sedang kosong 📦')">📦 Stok habis</div>
+      <div class="acp-qr-chip" onclick="acpQR('Halo! Pesanan Anda sudah kami terima')">Terima pesanan</div>
+      <div class="acp-qr-chip" onclick="acpQR('Pesanan sedang kami proses')">Diproses</div>
+      <div class="acp-qr-chip" onclick="acpQR('Pesanan sudah dikirim, mohon ditunggu ya!')">Dikirim</div>
+      <div class="acp-qr-chip" onclick="acpQR('Terima kasih sudah berbelanja di Sadewa Elektronik!')">Terima kasih</div>
+      <div class="acp-qr-chip" onclick="acpQR('Mohon maaf, stok sedang kosong')">Stok habis</div>
     </div>
     <div class="acp-messages" id="acpMessages"></div>
     <div class="acp-input-area">
       <textarea class="acp-input" id="acpInput" placeholder="Balas pesan..." rows="1" onkeydown="handleAcpKey(event)" oninput="autoResizeAcp(this)"></textarea>
-      <button class="acp-send" id="acpSendBtn" onclick="sendAdminMessage()">➤</button>
+      <button class="acp-send"id="acpSendBtn"onclick="sendAdminMessage()"></button>
     </div>`;
   try { await updateDoc(doc(db, 'sadewaChats', cid), { adminUnread: 0 }); } catch (e) {}
   if (_adminMsgUnsub) _adminMsgUnsub();
@@ -2277,11 +2536,11 @@ function initChat() {
   const adminActions = document.querySelector('.admin-topbar-actions');
   if (adminActions && !document.getElementById('adminChatTabBtn')) {
     const prodBtn = document.createElement('button');
-    prodBtn.className = 'admin-tab-btn'; prodBtn.id = 'adminProdTabBtn'; prodBtn.textContent = '📦 Produk';
+    prodBtn.className = 'admin-tab-btn'; prodBtn.id = 'adminProdTabBtn'; prodBtn.textContent = 'Produk';
     prodBtn.onclick = window.showAdminProductPanel;
     const chatBtn2 = document.createElement('button');
     chatBtn2.className = 'admin-tab-btn'; chatBtn2.id = 'adminChatTabBtn';
-    chatBtn2.innerHTML = '💬 Pesan <span class="admin-tab-badge" id="adminChatTabBadge">0</span>';
+    chatBtn2.innerHTML = 'Pesan <span class="admin-tab-badge" id="adminChatTabBadge">0</span>';
     chatBtn2.onclick = () => { window.showAdminChatPanel(); _initAdminChat(); };
     const logoutBtn = adminActions.querySelector('.admin-btn-logout');
     if (logoutBtn) { adminActions.insertBefore(prodBtn, logoutBtn); adminActions.insertBefore(chatBtn2, logoutBtn); }

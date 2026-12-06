@@ -1,0 +1,83 @@
+.ongkir-box {
+  position: relative;
+}
+.autocomplete-wrap {
+  position: relative;
+}
+.autocomplete-list {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 200px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 8px;
+  margin-top: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.autocomplete-list div {
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  color: var(--dark);
+  font-size: 0.9rem;
+}
+.autocomplete-list div:hover {
+  background: rgba(0, 212, 255, 0.08);
+}
+#shipDestSearch,
+#shipCourier {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--light);
+  font-family: inherit;
+}
+#shipDestSearch::placeholder {
+  color: var(--gray-light, #a9b4ca);
+  opacity: 0.7;
+}
+#shipCourier option {
+  background: var(--surface, #151f33);
+  color: var(--light);
+}
+.ongkir-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 8px;
+  margin-top: 0.5rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--light);
+  transition: border-color 0.15s, background 0.15s;
+}
+.ongkir-option:hover {
+  border-color: var(--primary);
+}
+.ongkir-option.selected {
+  border-color: var(--primary);
+  background: rgba(0, 212, 255, 0.08);
+}
+.ongkir-price {
+  font-weight: 700;
+  color: var(--primary);
+}
+.ongkir-error {
+  color: #e53935;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+.ongkir-loading {
+  color: var(--gray-light, #a9b4ca);
+  opacity: 0.9;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}

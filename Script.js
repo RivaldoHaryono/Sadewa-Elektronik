@@ -1,18 +1,64 @@
-// ============================================================
-// Script.js — Sadewa Elektronik
-// UI helpers: Welcome Modal, Chatbot AI, Auto-save Alamat,
-// Chat Page System (buyer fullscreen chat)
-// ============================================================
 
-// ============================================================
-// CENTRALIZED MODAL SCROLL-LOCK (Task 4C-1)
-// Reference-counted body scroll lock, dipakai bersama oleh semua
-// modal/overlay (Welcome, Chat di file ini; Cart, Product Detail,
-// Payment, Channel Choice, Help, Invoice di firebase-app.js).
-// Diletakkan paling atas & di-expose ke window karena firebase-app.js
-// adalah module script terpisah yang perlu memanggilnya juga.
-// ============================================================
 var _sadewaModalLockCount = 0;
+
+// ═══════════════════════════════════════════════════════════
+// CATEGORIES — sumber tunggal daftar kategori produk.
+// Dipakai untuk render: #categoryBar, #adminCategory, #adminFilterCat
+// Tidak mengubah logika filterCategory() atau firebase-app.js.
+// ═══════════════════════════════════════════════════════════
+var CATEGORIES = [
+  { value: 'Lampu',      emoji: '', label: 'Lampu' },
+  { value: 'Kipas Angin',emoji: '', label: 'Kipas Angin' },
+  { value: 'Kabel',      emoji: '', label: 'Kabel' },
+  { value:'Saklar', emoji:'', label:'Saklar'},
+  { value: 'Antena',     emoji: '', label: 'Antena' },
+  { value: 'Stopkontak', emoji: '', label: 'Stopkontak' },
+  { value: 'Lainnya',    emoji: '', label: 'Lainnya' },
+];
+
+// Render #categoryBar (tombol filter produk)
+function renderCategoryBar() {
+  var bar = document.getElementById('categoryBar');
+  if (!bar) return;
+  // Tombol "Semua" selalu ada
+  var html = '<button class="cat-btn active" onclick="filterCategory(&apos;all&apos;, this)"> Semua</button>';
+  CATEGORIES.forEach(function (c) {
+    html += '<button class="cat-btn" onclick="filterCategory(&apos;' + c.value + '&apos;, this)">' +
+            c.label + '</button>';
+  });
+  bar.innerHTML = html;
+}
+
+// Render #adminCategory (dropdown form tambah/edit produk)
+function renderAdminCategorySelect() {
+  var sel = document.getElementById('adminCategory');
+  if (!sel) return;
+  var html = '<option value="">-- Pilih Kategori --</option>';
+  CATEGORIES.forEach(function (c) {
+    html += '<option value="' + c.value + '">' + c.emoji + ' ' + c.label + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// Render #adminFilterCat (dropdown filter daftar produk)
+function renderAdminFilterCat() {
+  var sel = document.getElementById('adminFilterCat');
+  if (!sel) return;
+  var html = '<option value="all">Semua</option>';
+  CATEGORIES.forEach(function (c) {
+    html += '<option value="' + c.value + '">' + c.label + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// Jalankan saat DOM siap
+document.addEventListener('DOMContentLoaded', function () {
+  renderCategoryBar();
+  renderAdminCategorySelect();
+  renderAdminFilterCat();
+});
+
+
 window.lockBodyScroll = function () {
   _sadewaModalLockCount++;
   document.body.style.overflow = 'hidden';
@@ -22,57 +68,12 @@ window.unlockBodyScroll = function () {
   if (_sadewaModalLockCount === 0) document.body.style.overflow = '';
 };
 
-// ============================================================
-// WELCOME MODAL
-// ============================================================
-var _wcTab = 0, _wcTotal = 4;
-var _wcLocked = false; // guard: cegah unlock ganda jika closeWelcome() terpanggil >1x
+// Fase 4.1: fungsi scroll ke section kontak (menggantikan inline scrollIntoView di hero)
+window.scrollToContact = function () {
+  var el = document.getElementById('contact');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
 
-(function () {
-  var ov = document.getElementById('welcomeOverlay');
-  if (localStorage.getItem('sadewaSkipWelcome') === 'true') {
-    if (ov) ov.style.display = 'none';
-  } else if (ov) {
-    // Overlay tampil default dari CSS (display:flex) saat page load — lock di sini.
-    window.lockBodyScroll();
-    _wcLocked = true;
-  }
-})();
-
-function switchWelcomeTab(index) {
-  _wcTab = index;
-  document.querySelectorAll('.welcome-panel').forEach(function (p, i) { p.classList.toggle('active', i === index); });
-  document.querySelectorAll('.welcome-tab').forEach(function (t, i) { t.classList.toggle('active', i === index); });
-  document.querySelectorAll('.welcome-dot').forEach(function (d, i) { d.classList.toggle('active', i === index); });
-  var prev = document.getElementById('welcomePrevBtn');
-  var next = document.getElementById('welcomeNextBtn');
-  var start = document.getElementById('welcomeStartBtn');
-  if (!prev || !next || !start) return;
-  prev.style.display = index > 0 ? 'inline-flex' : 'none';
-  if (index === _wcTotal - 1) { next.style.display = 'none'; start.style.display = 'inline-flex'; }
-  else { next.style.display = 'inline-flex'; start.style.display = 'none'; }
-}
-function nextWelcomeTab() { if (_wcTab < _wcTotal - 1) switchWelcomeTab(_wcTab + 1); }
-function prevWelcomeTab() { if (_wcTab > 0) switchWelcomeTab(_wcTab - 1); }
-function closeWelcome() {
-  var ov = document.getElementById('welcomeOverlay');
-  var cb = document.getElementById('skipNextTime');
-  if (cb && cb.checked) localStorage.setItem('sadewaSkipWelcome', 'true');
-  if (!ov) return;
-  ov.classList.add('hiding');
-  if (_wcLocked) { window.unlockBodyScroll(); _wcLocked = false; }
-  setTimeout(function () { ov.style.display = 'none'; }, 500);
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-  var ov = document.getElementById('welcomeOverlay');
-  if (ov) ov.addEventListener('click', function (e) { if (e.target === this) closeWelcome(); });
-});
-
-
-// ============================================================
-// CHATBOT AI
-// ============================================================
 (function () {
   'use strict';
 
@@ -113,69 +114,69 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function genReply(raw) {
     var products = getProducts(), q = raw.toLowerCase().trim();
-    if (/^(halo|hai|hi|hello|hei|assalam|selamat|permisi|mau tanya|tes|test)/.test(q)) return { html: 'Halo! Selamat datang di <b>Sadewa Elektronik</b> ⚡<br>Ada yang bisa saya bantu?', chips: ['💡 Lampu', '💨 Kipas Angin', '🔌 Kabel', '🎛️ Saklar', '📡 Antena', '🔋 Stopkontak', '💰 Daftar Harga', '📍 Lokasi', '⏰ Jam Buka', '💳 Cara Bayar'] };
-    if (/terima kasih|makasih|thanks/.test(q)) return { html: 'Sama-sama! 😊 Ada yang lain?', chips: ['💡 Lampu', '💨 Kipas Angin', '🔌 Kabel', '📍 Lokasi'] };
-    if (/jam|buka|tutup|operasional/.test(q)) return { html: '⏰ <b>Jam Operasional:</b><br>Senin–Minggu: 08:00–20:00 WIB<br><br>Buka setiap hari!', chips: ['📍 Lokasi', '💬 WhatsApp', '💡 Lihat Produk'] };
-    if (/lokasi|alamat|dimana|cidahu|maps/.test(q)) return { html: '📍 <b>Sadewa Elektronik:</b><br>Bojong-pari, Cidahu, West Java<br><a href="https://maps.app.goo.gl/GF1r9Dp8J8ZhPWfj7" target="_blank" style="color:var(--primary);">🗺️ Buka Google Maps</a>', chips: ['⏰ Jam Buka', '💬 WhatsApp', '💡 Lihat Produk'] };
-    if (/whatsapp|wa |kontak|telepon|hubungi/.test(q)) return { html: '📱 <b>Kontak:</b><br>WhatsApp: <b>+62 858-7218-9172</b><br><a href="https://wa.me/+6285872189172" target="_blank" style="color:var(--primary);">💬 Chat Sekarang</a>', chips: ['📍 Lokasi', '⏰ Jam Buka'] };
-    if (/bayar|pembayaran|transfer|gopay|ovo|dana|qris|bca|mandiri/.test(q)) return { html: '💳 <b>Metode Bayar:</b><br>🏦 Transfer Bank: BRI<br>📲 QRIS (bisa pakai e-wallet/m-banking apa saja)', chips: ['🛒 Cara Beli', '💡 Lihat Produk'] };
-    if (/cara beli|cara pesan|gimana/.test(q)) return { html: '🛒 <b>Cara Beli:</b><br>1. Pilih produk<br>2. Pilih varian<br>3. Klik <b>Beli Sekarang</b><br>4. Pilih metode bayar<br>5. Detail terkirim ke WhatsApp!', chips: ['💳 Cara Bayar', '💡 Lampu', '💨 Kipas Angin'] };
-    if (/^(daftar|semua|produk apa|ada apa|daftar harga)|^produk$|^semua produk$|^💰/.test(q)) {
-      if (!products.length) return { html: 'Produk sedang dimuat, coba lagi sebentar ya...', chips: ['🔄 Coba Lagi', '📍 Lokasi', '💬 WhatsApp'] };
-      var r = '📋 <b>Produk kami (' + products.length + ' item):</b><br><br>';
+    if (/^(halo|hai|hi|hello|hei|assalam|selamat|permisi|mau tanya|tes|test)/.test(q)) return { html:'Halo! Selamat datang di <b>Sadewa Elektronik</b> <br>Ada yang bisa saya bantu?', chips: ['Lampu','Kipas Angin','Kabel','Saklar','Antena','Stopkontak','Daftar Harga','Lokasi','Jam Buka','Cara Bayar'] };
+    if (/terima kasih|makasih|thanks/.test(q)) return { html:'Sama-sama! Ada yang lain?', chips: ['Lampu','Kipas Angin','Kabel','Lokasi'] };
+    if (/jam|buka|tutup|operasional/.test(q)) return { html:'⏰ <b>Jam Operasional:</b><br>Senin–Minggu: 08:00–20:00 WIB<br><br>Buka setiap hari!', chips: ['Lokasi','WhatsApp','Lihat Produk'] };
+    if (/lokasi|alamat|dimana|cidahu|maps/.test(q)) return { html:'<b>Sadewa Elektronik:</b><br>Bojong-pari, Cidahu, West Java<br><a href="https://maps.app.goo.gl/GF1r9Dp8J8ZhPWfj7"target="_blank"style="color:var(--primary);"> Buka Google Maps</a>', chips: ['Jam Buka','WhatsApp','Lihat Produk'] };
+    if (/whatsapp|wa |kontak|telepon|hubungi/.test(q)) return { html:'<b>Kontak:</b><br>WhatsApp: <b>+62 858-7218-9172</b><br><a href="https://wa.me/+6285872189172"target="_blank"style="color:var(--primary);"> Chat Sekarang</a>', chips: ['Lokasi','Jam Buka'] };
+    if (/bayar|pembayaran|transfer|gopay|ovo|dana|qris|bca|mandiri/.test(q)) return { html:'<b>Metode Bayar:</b><br> Transfer Bank: BRI<br> QRIS (bisa pakai e-wallet/m-banking apa saja)', chips: ['Cara Beli','Lihat Produk'] };
+    if (/cara beli|cara pesan|gimana/.test(q)) return { html:'<b>Cara Beli:</b><br>1. Pilih produk<br>2. Pilih varian<br>3. Klik <b>Beli Sekarang</b><br>4. Pilih metode bayar<br>5. Detail terkirim ke WhatsApp!', chips: ['Cara Bayar','Lampu','Kipas Angin'] };
+    if (/^(daftar|semua|produk apa|ada apa|daftar harga)|^produk$|^semua produk$/.test(q)) {
+      if (!products.length) return { html:'Produk sedang dimuat, coba lagi sebentar ya...', chips: ['Coba Lagi','Lokasi','WhatsApp'] };
+      var r ='<b>Produk kami ('+ products.length +'item):</b><br><br>';
       products.slice(0, 10).forEach(function (p, i) { r += (i + 1) + '. ' + p.name + ' — <span style="color:var(--primary);font-weight:700;">Rp ' + p.price.toLocaleString('id-ID') + '</span><br>'; });
       if (products.length > 10) r += '<br>...dan ' + (products.length - 10) + ' lainnya.';
-      return { html: r, chips: ['💡 Lampu', '💨 Kipas Angin', '🔌 Kabel', '🎛️ Saklar'] };
+      return { html: r, chips: ['Lampu','Kipas Angin','Kabel','Saklar'] };
     }
     if (/rekomen|rekomendasi|saran|terbaik/.test(q)) {
       var catKw = { 'Lampu': ['lampu', 'led', 'bohlam', 'watt'], 'Kipas Angin': ['kipas', 'fan'], 'Kabel': ['kabel'], 'Saklar': ['saklar'], 'Stopkontak': ['stopkontak', 'colokan'] };
       var matched = null;
       for (var cat in catKw) { if (catKw[cat].some(function (k) { return q.indexOf(k) !== -1; })) { matched = cat; break; } }
       var pool = matched ? products.filter(function (p) { return p.category === matched; }) : products;
-      if (!pool.length) return { html: 'Hubungi kami via <a href="https://wa.me/+6285872189172" target="_blank" style="color:var(--primary);">WhatsApp</a>.', chips: ['💬 WhatsApp'] };
-      var r = '⭐ <b>Rekomendasi' + (matched ? ' ' + matched : '') + ':</b><br><br>';
-      pool.slice(0, 3).forEach(function (p, i) { r += (i + 1) + '. <b>' + p.name + '</b><br>  💰 Rp ' + p.price.toLocaleString('id-ID') + '<br><br>'; });
-      return { html: r, chips: ['🛒 Cara Beli', '💳 Cara Bayar'] };
+      if (!pool.length) return { html:'Hubungi kami via <a href="https://wa.me/+6285872189172"target="_blank"style="color:var(--primary);">WhatsApp</a>.', chips: ['WhatsApp'] };
+      var r = '<b>Rekomendasi' + (matched ? ' ' + matched : '') + ':</b><br><br>';
+      pool.slice(0, 3).forEach(function (p, i) { r += (i + 1) +'. <b>'+ p.name +'</b><br> Rp'+ p.price.toLocaleString('id-ID') +'<br><br>'; });
+      return { html: r, chips: ['Cara Beli','Cara Bayar'] };
     }
     var catMap = [
-      { kw: '💡 lampu', cat: 'Lampu' }, { kw: 'lampu', cat: 'Lampu' },
-      { kw: '💨 kipas angin', cat: 'Kipas Angin' }, { kw: 'kipas angin', cat: 'Kipas Angin' }, { kw: 'kipas', cat: 'Kipas Angin' },
-      { kw: '🔌 kabel', cat: 'Kabel' }, { kw: 'kabel', cat: 'Kabel' },
-      { kw: '🎛️ saklar', cat: 'Saklar' }, { kw: 'saklar', cat: 'Saklar' },
-      { kw: '📡 antena', cat: 'Antena' }, { kw: 'antena', cat: 'Antena' },
-      { kw: '🔋 stopkontak', cat: 'Stopkontak' }, { kw: 'stopkontak', cat: 'Stopkontak' },
+      { kw: 'Ada lampu apa?', cat: 'Lampu' }, { kw: 'lampu', cat: 'Lampu' },
+      { kw: 'Kipas angin ada?', cat: 'Kipas Angin' }, { kw: 'kipas angin', cat: 'Kipas Angin' }, { kw: 'kipas', cat: 'Kipas Angin' },
+      { kw: 'Kabel apa saja?', cat: 'Kabel' }, { kw: 'kabel', cat: 'Kabel' },
+      { kw:'saklar', cat:'Saklar'}, { kw:'saklar', cat:'Saklar'},
+      { kw: 'Antena TV ada?', cat: 'Antena' }, { kw: 'antena', cat: 'Antena' },
+      { kw: 'Ada colokan T?', cat: 'Stopkontak' }, { kw: 'stopkontak', cat: 'Stopkontak' },
       { kw: 'lainnya', cat: 'Lainnya' }
     ];
     for (var ci = 0; ci < catMap.length; ci++) {
       if (q.indexOf(catMap[ci].kw) !== -1) {
         var catName = catMap[ci].cat;
         var catProds = products.filter(function (p) { return p.category === catName; });
-        if (!catProds.length) return { html: 'Belum ada produk <b>' + catName + '</b>. Hubungi <a href="https://wa.me/+6285872189172" target="_blank" style="color:var(--primary);">WhatsApp</a>.', chips: ['💬 WhatsApp'] };
-        var r = '📦 <b>' + catName + ' (' + catProds.length + ' produk):</b><br><br>';
+        if (!catProds.length) return { html:'Belum ada produk <b>'+ catName +'</b>. Hubungi <a href="https://wa.me/+6285872189172"target="_blank"style="color:var(--primary);">WhatsApp</a>.', chips: ['WhatsApp'] };
+        var r = '<b>' + catName + ' (' + catProds.length + ' produk):</b><br><br>';
         catProds.forEach(function (p) {
-          var icon = (p.media && p.media.startsWith('data:image')) ? '<img src="' + p.media + '" style="width:48px;height:36px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px;">' : '<span style="font-size:1.1rem;margin-right:6px;">' + (p.media || '⚡') + '</span>';
+          var icon = (p.media && p.media.startsWith('data:image')) ?'<img src="'+ p.media +'"style="width:48px;height:36px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px;">':'<span style="font-size:1.1rem;margin-right:6px;">'+ (p.media ||'') +'</span>';
           r += '<div style="display:flex;align-items:center;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,0.08);">' + icon + '<span><b>' + p.name + '</b> — <span style="color:var(--primary);">Rp ' + p.price.toLocaleString('id-ID') + '</span></span></div>';
         });
-        return { html: r, chips: ['🛒 Cara Beli', '💳 Cara Bayar', '💬 WhatsApp'] };
+        return { html: r, chips: ['Cara Beli','Cara Bayar','WhatsApp'] };
       }
     }
     if (/harga/.test(q)) {
       var nm = products.find(function (p) { return q.indexOf(p.name.toLowerCase()) !== -1; });
-      if (nm) return { html: '💰 <b>' + nm.name + '</b>: <span style="color:var(--primary);font-weight:800;">Rp ' + nm.price.toLocaleString('id-ID') + '</span>', chips: ['🛒 Cara Beli', '💳 Cara Bayar'] };
-      return { html: 'Sebutkan nama produk. Contoh: <em>"harga lampu LED"</em>', chips: ['💡 Lampu', '💨 Kipas Angin'] };
+      if (nm) return { html:'<b>'+ nm.name +'</b>: <span style="color:var(--primary);font-weight:800;">Rp'+ nm.price.toLocaleString('id-ID') +'</span>', chips: ['Cara Beli','Cara Bayar'] };
+      return { html:'Sebutkan nama produk. Contoh: <em>"harga lampu LED"</em>', chips: ['Lampu','Kipas Angin'] };
     }
     var exact = products.find(function (p) { return q.indexOf(p.name.toLowerCase()) !== -1 || p.name.toLowerCase().indexOf(q) !== -1; });
     if (exact) {
-      var icon2 = (exact.media && exact.media.startsWith('data:image')) ? '<img src="' + exact.media + '" style="width:110px;height:80px;object-fit:cover;border-radius:10px;display:block;margin:8px 0;">' : '<div style="font-size:2.5rem;margin:8px 0;">' + (exact.media || '⚡') + '</div>';
-      return { html: '✅ <b>' + exact.name + '</b><br>' + icon2 + '💰 <span style="color:var(--primary);font-weight:800;">Rp ' + exact.price.toLocaleString('id-ID') + '</span><br>📦 Stok: ' + (exact.stock || 'Tersedia'), chips: ['🛒 Cara Beli', '💳 Cara Bayar', '💬 WhatsApp'] };
+      var icon2 = (exact.media && exact.media.startsWith('data:image')) ?'<img src="'+ exact.media +'"style="width:110px;height:80px;object-fit:cover;border-radius:10px;display:block;margin:8px 0;">':'<div style="font-size:2.5rem;margin:8px 0;">'+ (exact.media ||'') +'</div>';
+      return { html:'<b>'+ exact.name +'</b><br>'+ icon2 +'<span style="color:var(--primary);font-weight:800;">Rp'+ exact.price.toLocaleString('id-ID') +'</span><br> Stok:'+ (exact.stock ||'Tersedia'), chips: ['Cara Beli','Cara Bayar','WhatsApp'] };
     }
     var partials = products.filter(function (p) { return p.name.toLowerCase().indexOf(q) !== -1 || (p.description && p.description.toLowerCase().indexOf(q) !== -1); });
     if (partials.length) {
-      var r = '🔍 <b>' + partials.length + ' produk</b>:<br><br>';
+      var r = '<b>' + partials.length + ' produk</b>:<br><br>';
       partials.slice(0, 5).forEach(function (p) { r += '• <b>' + p.name + '</b> — Rp ' + p.price.toLocaleString('id-ID') + '<br>'; });
-      return { html: r, chips: ['🛒 Cara Beli', '💬 WhatsApp'] };
+      return { html: r, chips: ['Cara Beli', 'WhatsApp'] };
     }
-    return { html: 'Maaf, tidak ada info tentang "<b>' + escHtml(raw) + '</b>".', chips: ['💡 Lampu', '💨 Kipas Angin', '🔌 Kabel', '📍 Lokasi', '⏰ Jam Buka', '💳 Cara Bayar'] };
+    return { html:'Maaf, tidak ada info tentang"<b>'+ escHtml(raw) +'</b>".', chips: ['Lampu','Kipas Angin','Kabel','Lokasi','Jam Buka','Cara Bayar'] };
   }
 
   function triggerSend(text) {
@@ -197,8 +198,8 @@ document.addEventListener('DOMContentLoaded', function () {
   window.handleSend = function () { triggerSend(null); };
 
   function initChatbot() {
-    appendMsg('bot-message', '<b>Sadewa AI:</b><br>Halo! Selamat datang di <b>Sadewa Elektronik</b> ⚡<br>Pilih topik atau ketik pertanyaan:');
-    appendChips(['💡 Lampu', '💨 Kipas Angin', '🔌 Kabel', '🎛️ Saklar', '📡 Antena', '🔋 Stopkontak', '💰 Daftar Harga', '📍 Lokasi', '⏰ Jam Buka', '💳 Cara Bayar']);
+    appendMsg('bot-message','<b>Sadewa AI:</b><br>Halo! Selamat datang di <b>Sadewa Elektronik</b> <br>Pilih topik atau ketik pertanyaan:');
+    appendChips(['Lampu','Kipas Angin','Kabel','Saklar','Antena','Stopkontak','Daftar Harga','Lokasi','Jam Buka','Cara Bayar']);
     var inp = document.getElementById('userInput');
     if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); window.handleSend(); } });
   }
@@ -247,7 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var banner = document.createElement('div');
     banner.id = 'addressAutoFillBanner';
     banner.style.cssText = 'background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;font-size:0.88rem';
-    banner.innerHTML = '<span style="color:#10b981;font-weight:700;">✅ Alamat diisi otomatis dari pembelian sebelumnya</span><button onclick="clearSavedAddress()" style="background:none;border:1px solid rgba(239,68,68,0.4);color:#ef4444;border-radius:6px;padding:3px 10px;font-size:0.78rem;font-weight:700;cursor:pointer;">✕ Hapus</button>';
+    banner.innerHTML ='<span style="color:#10b981;font-weight:700;"> Alamat diisi otomatis dari pembelian sebelumnya</span><button onclick="clearSavedAddress()"style="background:none;border:1px solid rgba(239,68,68,0.4);color:#ef4444;border-radius:6px;padding:3px 10px;font-size:0.78rem;font-weight:700;cursor:pointer;"> Hapus</button>';
     step1.insertBefore(banner, step1.firstChild);
   }
 
@@ -407,7 +408,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (_cpOpen) { area2.scrollTop = area2.scrollHeight; _cpMarkRead(); }
           else {
             const newUnread = snap.docs.filter(d => d.data().sender === 'seller' && !d.data().readByBuyer).length;
-            if (newUnread > _cpUnread) window._cpShowToast('💬 Pesan baru dari Sadewa Elektronik!');
+            if (newUnread > _cpUnread) window._cpShowToast('Pesan baru dari Sadewa Elektronik!');
             _cpUnread = newUnread; _updateCpBadges();
           }
         }
@@ -419,10 +420,10 @@ document.addEventListener('DOMContentLoaded', function () {
   function _cpShowEmpty() {
     const area = document.getElementById('cpMessagesArea'); if (!area) return;
     area.innerHTML = `<div class="cp-empty">
-      <div class="cp-empty-icon">💬</div>
+      <div class="cp-empty-icon"></div>
       <div class="cp-empty-title">Belum ada percakapan</div>
       <div class="cp-empty-desc">Mulai chat dengan admin kami<br>untuk bertanya tentang produk atau pesanan</div>
-      <button class="cp-empty-start-btn" onclick="cpSendChip('Halo, saya ingin bertanya tentang produk')">👋 Mulai Chat</button>
+      <button class="cp-empty-start-btn"onclick="cpSendChip('Halo, saya ingin bertanya tentang produk')"> Mulai Chat</button>
     </div>`;
   }
 
@@ -431,7 +432,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let content = '';
     if (msg.orderCard) {
       const items = (msg.orderCard.items || []).map(i => `<div class="cp-order-item">• ${_esc(i.name)}${i.variant ? ` (${_esc(i.variant)})` : ''} ×${i.qty}</div>`).join('');
-      content = `<div class="cp-order-card"><div class="cp-order-card-title">📞 Detail Pesanan</div>${items}<div class="cp-order-total">Total: Rp ${Number(msg.orderCard.total || 0).toLocaleString('id-ID')}</div><div class="cp-order-status">✓ Pesanan Dikonfirmasi</div></div>`;
+      content =`<div class="cp-order-card"><div class="cp-order-card-title"> Detail Pesanan</div>${items}<div class="cp-order-total">Total: Rp ${Number(msg.orderCard.total || 0).toLocaleString('id-ID')}</div><div class="cp-order-status"> Pesanan Dikonfirmasi</div></div>`;
     } else { content = `<div class="cp-bubble">${_esc(msg.text)}</div>`; }
     return content + `<div class="cp-msg-time">${sent ? 'Anda' : 'Sadewa'} · ${_fmtTime(msg.createdAt)}</div>`;
   }
@@ -609,3 +610,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 })();
+// ============================================================
+// PANDUAN PENGGUNAAN (Help Modal)
+// ============================================================
+function toggleHelpModal() {
+  var modal = document.getElementById('helpModal');
+  if (!modal) return;
+  if (modal.classList.contains('active')) {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  } else {
+    modal.style.display = 'flex';
+    requestAnimationFrame(function () { modal.classList.add('active'); });
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var modal = document.getElementById('helpModal');
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) toggleHelpModal();
+    });
+  }
+});
