@@ -1611,3 +1611,453 @@
   object-fit: contain;
   filter: invert(49%) sepia(76%) saturate(500%) hue-rotate(187deg) brightness(90%);
 }
+
+/* ===================================================================
+   Hero Banner — gambar tunggal (hp sadewa.jpeg), semua device
+   Satu file, satu elemen <img>, tampilan per device via CSS.
+=================================================================== */
+
+/* ===================================================================
+   Hero Banner — satu file "hp sadewa.jpeg", semua device
+   Desktop/tablet: 16:9 landscape, cover.
+   Mobile portrait ≤767px: 1:1 (kotak), cover, langsung di bawah navbar.
+=================================================================== */
+
+/* ── Base: batasi min-height Premium.css yang sebabkan ruang kosong ── */
+.hero-section {
+  /* Override min-height: 100vh dari Premium.css agar tidak ada ruang kosong */
+  min-height: unset !important;
+  background: #1F4E8C;
+  width: 100%;
+  overflow: hidden;
+  /* Hilangkan flex/justify-content Premium.css agar tidak ada centering vertikal */
+  display: block !important;
+}
+
+/* ── Wrapper gambar: desktop 16:9 ── */
+.hero-banner-wrap {
+  width: 100%;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #1F4E8C;
+  /* Reset margin/padding yang mungkin ditambahkan oleh rule lain */
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Gambar: desktop cover, seluruh wrapper terisi ── */
+.hero-banner-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+/* ── Tombol CTA di bawah gambar ── */
+.hero-banner-ctas {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 1.25rem 1rem 1.5rem;
+  background: #1F4E8C;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MOBILE PORTRAIT (≤767px)
+   Gambar berubah jadi 1:1 (kotak), cover, langsung di bawah navbar.
+   Teks "SADEWA" berada di ~26–74% lebar gambar, aman dengan 1:1.
+   Tidak ada letterbox, tidak ada ruang kosong biru besar.
+═══════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  /* Pastikan section tidak minta tinggi ekstra */
+  .hero-section {
+    min-height: unset !important;
+    height: auto;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Wrapper: rasio 1:1 (kotak), lebar penuh */
+  .hero-banner-wrap {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    /* Safe area iPhone: hindari overflow ke notch/island */
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  /* Gambar: cover di dalam kotak 1:1, teks tengah gambar tidak terpotong */
+  .hero-banner-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  /* CTA: lebar hampir penuh, tengah, jarak rapi */
+  .hero-banner-ctas {
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .hero-banner-ctas .hero-cta-primary,
+  .hero-banner-ctas .hero-cta-secondary {
+    width: 90%;
+    max-width: 360px;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ── 360px: pastikan tidak ada scroll horizontal ── */
+@media (max-width: 360px) {
+  .hero-banner-wrap {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+  }
+  .hero-banner-img {
+    object-fit: cover;
+  }
+  .hero-banner-ctas .hero-cta-primary,
+  .hero-banner-ctas .hero-cta-secondary {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* ===================================================================
+   Mobile Header (.mhdr) — hanya tampil di ≤767px
+   Desktop/tablet: display:none. Nav lama tetap aktif di ≥768px.
+=================================================================== */
+
+/* ── Sembunyikan di desktop ── */
+.mhdr,
+.mhdr-overlay,
+.mhdr-panel {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* ── Header bar ── */
+  .mhdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 4000;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e5ea;
+    height: 56px;
+    padding: 0 max(14px, env(safe-area-inset-left, 14px))
+                0 max(14px, env(safe-area-inset-right, 14px));
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+
+  /* Logo */
+  .mhdr-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #1d1d1f;
+  }
+  .mhdr-logo-img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .mhdr-logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #1d1d1f;
+    white-space: nowrap;
+  }
+
+  /* Tombol ikon */
+  .mhdr-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .mhdr-icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 10px;
+    color: #1d1d1f;
+    transition: background 0.15s;
+  }
+  .mhdr-icon-btn:hover { background: #f2f2f7; }
+  .mhdr-icon-btn:focus-visible {
+    outline: 2px solid #3E78B2;
+    outline-offset: 2px;
+  }
+  .mhdr-icon-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: #1d1d1f;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    display: block;
+  }
+
+  /* Hamburger lines */
+  .mhdr-hamburger {
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+  }
+  .mhdr-bar {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: #1d1d1f;
+    border-radius: 2px;
+    margin: 3px auto;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    transform-origin: center;
+  }
+  /* X state */
+  .mhdr-hamburger.is-open .mhdr-bar:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+  .mhdr-hamburger.is-open .mhdr-bar:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  .mhdr-hamburger.is-open .mhdr-bar:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mhdr-bar { transition: none; }
+  }
+
+  /* ── Overlay ── */
+  .mhdr-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.35);
+    z-index: 3900;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .mhdr-overlay.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ── Panel menu ── */
+  .mhdr-panel {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    z-index: 3950;
+    background: #ffffff;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(-8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .mhdr-panel.is-open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mhdr-panel { transition: none; }
+    .mhdr-overlay { transition: none; }
+  }
+
+  /* Panel scroll area */
+  .mhdr-panel-inner {
+    flex: 1;
+    padding: 8px 0;
+    overflow-y: auto;
+  }
+
+  /* Label section */
+  .mhdr-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8e8e93;
+    padding: 12px 20px 4px;
+    margin: 0;
+  }
+
+  /* Baris kategori utama */
+  .mhdr-cat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 20px;
+    border: none;
+    background: transparent;
+    font-size: 17px;
+    font-weight: 500;
+    color: #1d1d1f;
+    cursor: pointer;
+    text-align: left;
+    border-bottom: 1px solid #f2f2f7;
+  }
+  .mhdr-cat-row:hover { background: #f9f9f9; }
+  .mhdr-cat-row:focus-visible {
+    outline: 2px solid #3E78B2;
+    outline-offset: -2px;
+  }
+  .mhdr-all {
+    font-weight: 600;
+    color: #3E78B2;
+  }
+
+  /* Panah */
+  .mhdr-arrow {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #8e8e93;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  .mhdr-group-toggle[aria-expanded="true"] .mhdr-group-arrow {
+    transform: rotate(90deg);
+  }
+
+  /* Grup accordion */
+  .mhdr-group { border-bottom: 1px solid #f2f2f7; }
+  .mhdr-group:last-child { border-bottom: none; }
+
+  /* Sub-items */
+  .mhdr-sublist {
+    background: #f9f9f9;
+    padding: 4px 0;
+  }
+  .mhdr-sub-row {
+    display: block;
+    width: 100%;
+    padding: 14px 36px;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    color: #3c3c43;
+    cursor: pointer;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .mhdr-sub-row:last-of-type { border-bottom: none; }
+  .mhdr-sub-row:hover { background: #efefef; }
+  .mhdr-sub-row:focus-visible {
+    outline: 2px solid #3E78B2;
+    outline-offset: -2px;
+  }
+  .mhdr-soon {
+    font-size: 13px;
+    color: #8e8e93;
+    padding: 8px 36px 12px;
+    margin: 0;
+    font-style: italic;
+  }
+
+  /* ── Footer panel ── */
+  .mhdr-panel-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #e5e5ea;
+    background: #ffffff;
+    flex-wrap: wrap;
+  }
+  .mhdr-footer-action {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #e5e5ea;
+    border-radius: 10px;
+    background: #f9f9f9;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mhdr-footer-action:hover { background: #f0f0f5; }
+  .mhdr-footer-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #C4A674;
+    color: #1F3A68;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    padding: 0 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #fff;
+  }
+  .mhdr-footer-wa {
+    flex: 1;
+    min-width: 120px;
+    padding: 11px 14px;
+    background: #25D366;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .mhdr-footer-wa:hover { background: #128C7E; }
+
+  /* ── Sembunyikan nav lama di mobile ── */
+  nav:not(.mobile-bottom-nav) {
+    display: none;
+  }
+
+  /* ── Sembunyikan help-btn saat panel terbuka ── */
+  body.mhdr-panel-open .help-btn {
+    display: none !important;
+  }
+}

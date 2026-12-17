@@ -1,26 +1,14 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { app, auth, db, storage } from "./js/firebase-config.js";
 import {
-  getFirestore, collection, onSnapshot, query, orderBy,
+  collection, onSnapshot, query, orderBy,
   enableIndexedDbPersistence, doc, addDoc, updateDoc, deleteDoc,
   serverTimestamp, setDoc, increment, getDocs, getDoc, where, writeBatch, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  signInWithEmailAndPassword, signOut, onAuthStateChanged,
   GoogleAuthProvider, signInWithPopup, signInAnonymously
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDu21X_Cr7RoTMUnMS9oZCAVOS15D3ssyI",
-  authDomain: "sadewa-2.firebaseapp.com",
-  projectId: "sadewa-2",
-  storageBucket: "sadewa-2.firebasestorage.app",
-  messagingSenderId: "325894971034",
-  appId: "1:325894971034:web:f0c3cca5083f53d6008923",
-  measurementId: "G-2M9X5453L4"
-};
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -1042,7 +1030,8 @@ window.filterCategoryGroup = function (categories) {
 
 window.applyFilters = function () {
   const q = lastSearchQuery.trim().toLowerCase();
-  filteredProducts = products.filter(p => {
+  const activeList = products.filter(p => p.active !== false);
+  filteredProducts = activeList.filter(p => {
     const passCat = activeCategory === 'all' ? true
       : Array.isArray(activeCategory) ? activeCategory.includes(p.category)
       : p.category === activeCategory;
@@ -1051,7 +1040,7 @@ window.applyFilters = function () {
   });
   renderProducts();
   const sm = document.getElementById('searchMeta');
-  if (sm) sm.textContent = `Menampilkan ${filteredProducts.length} dari ${products.length}`;
+  if (sm) sm.textContent = `Menampilkan ${filteredProducts.length} dari ${activeList.length}`;
 };
 let _searchDebounce = null;
 let _searchActiveIndex = -1;
@@ -1061,7 +1050,7 @@ function _searchMatchList(rawQuery) {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
   return (products || [])
-    .filter(p => (p.name && p.name.toLowerCase().includes(q)) || (p.description && p.description.toLowerCase().includes(q)))
+    .filter(p => p.active !== false && ((p.name && p.name.toLowerCase().includes(q)) || (p.description && p.description.toLowerCase().includes(q))))
     .sort((a, b) => {
       // Produk yang namanya diawali kata pencarian ditaruh paling atas.
       const an = (a.name || '').toLowerCase();
@@ -1447,10 +1436,7 @@ window.buyDirectly = function (productId, variantFromModal) {
 };
 
 window.showLoginModal = function () {
-  document.getElementById('loginModal').classList.add('active');
-  document.getElementById('loginUsername').value = '';
-  document.getElementById('loginPassword').value = '';
-  setTimeout(() => document.getElementById('loginUsername').focus(), 300);
+  window.location.href = '/admin/';
 };
 window.closeLoginModal = function () {
   document.getElementById('loginModal').classList.remove('active');

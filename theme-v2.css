@@ -1,21 +1,4 @@
-/*
- * theme-v2.css — Sadewa Design Identity: Ocean Blue × Champagne Gold
- * Dimuat PALING AKHIR di <head>.
- * Hanya properti visual (warna, background, border, shadow) yang diubah.
- * Tidak ada perubahan layout, posisi, ukuran, display, struktur HTML, ID, class.
- *
- * HIERARKI LATAR (terang):
- *   L1 halaman   #FFFFFF
- *   L2 section   #EAF1F8  (pale blue)
- *   L3 kartu     #F4F8FC  (very pale)
- *   L4 modal     #FFFFFF  (clean white)
- *   -- cream     #E6DBBE  (--neutral, selang-seling & badge)
- *   -- navy      #1F3A68  (hero, footer, navbar — sengaja gelap)
- */
 
-/* ═══════════════════════════════════════════════════════════
-   1. TOKEN GLOBAL
-   ═══════════════════════════════════════════════════════════ */
 :root {
   /* Latar */
   --darker:        #FFFFFF;

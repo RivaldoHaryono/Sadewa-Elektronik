@@ -74,6 +74,7 @@
     const q = normalize(resolvedQ);
     const scored = [];
     for (const p of prods) {
+      if (p.active === false) continue;
       const name = normalize(p.name);
       const cat  = normalize(p.category);
       const desc = normalize(p.description);
