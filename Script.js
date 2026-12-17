@@ -77,7 +77,7 @@ window.scrollToContact = function () {
 (function () {
   'use strict';
 
-  function getProducts() { return window._sadewaProducts || []; }
+  function getProducts() { return (window._sadewaProducts || []).filter(function (p) { return p.active !== false; }); }
   function escHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   function appendMsg(cls, html) {
@@ -634,3 +634,164 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 });
+
+// ============================================================
+// MOBILE HEADER — hamburger menu + panel kategori
+// Hanya aktif di ≤767px. Desktop tidak terpengaruh.
+// ============================================================
+(function () {
+  'use strict';
+
+  var menuBtn, panel, overlay, _prevFocus;
+
+  function init() {
+    menuBtn = document.getElementById('mhdrMenuBtn');
+    panel   = document.getElementById('mhdrPanel');
+    overlay = document.getElementById('mhdrOverlay');
+    if (!menuBtn || !panel || !overlay) return;
+
+    // Tombol hamburger
+    menuBtn.addEventListener('click', toggleMenu);
+
+    // Overlay: tutup saat diklik
+    overlay.addEventListener('click', closeMenu);
+
+    // Escape tutup panel
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel.classList.contains('is-open')) {
+        closeMenu();
+      }
+    });
+
+    // Accordion grup kategori
+    panel.querySelectorAll('.mhdr-group-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        var sub = btn.nextElementSibling;
+        if (sub) {
+          if (expanded) sub.hidden = true;
+          else sub.hidden = false;
+        }
+      });
+    });
+
+    // Klik "Semua Produk"
+    var allBtn = panel.querySelector('.mhdr-all');
+    if (allBtn) {
+      allBtn.addEventListener('click', function () {
+        closeMenu();
+        applyFilter('all', null);
+      });
+    }
+
+    // Klik sub-item kategori
+    panel.querySelectorAll('.mhdr-sub-row[data-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        closeMenu();
+        applyFilter(btn.dataset.filter, btn);
+      });
+    });
+
+    // Ikon cari mobile: membuka search overlay yang sudah ada
+    var searchBtn = document.getElementById('soTriggerBtnMobile');
+    if (searchBtn && window.openChatPage === undefined) {
+      // Delegate ke soTriggerBtn desktop jika ada
+      searchBtn.addEventListener('click', function () {
+        var desk = document.getElementById('soTriggerBtn');
+        if (desk) desk.click();
+        else {
+          var inp = document.getElementById('productSearch');
+          if (inp) { inp.focus(); scrollToSection('#products'); }
+        }
+      });
+    } else if (searchBtn) {
+      searchBtn.addEventListener('click', function () {
+        var desk = document.getElementById('soTriggerBtn');
+        if (desk) desk.click();
+      });
+    }
+
+    // Sync badge keranjang ke footer panel
+    syncCartBadge();
+    var cartObs = new MutationObserver(syncCartBadge);
+    var cartBadge = document.getElementById('cartBadge');
+    if (cartBadge) cartObs.observe(cartBadge, { childList: true, characterData: true, subtree: true });
+  }
+
+  function syncCartBadge() {
+    var src = document.getElementById('cartBadge');
+    var dst = document.getElementById('mhdrCartBadge');
+    if (src && dst) dst.textContent = src.textContent || '0';
+  }
+
+  function openMenu() {
+    _prevFocus = document.activeElement;
+    panel.hidden = false;
+    // Dua frame agar hidden=false sudah diprose browser sebelum kelas ditambah
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        panel.classList.add('is-open');
+        overlay.classList.add('is-open');
+        menuBtn.classList.add('is-open');
+        menuBtn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('mhdr-panel-open');
+        window.lockBodyScroll();
+        // Fokus ke item pertama dalam panel
+        var firstFocusable = panel.querySelector('button, [href]');
+        if (firstFocusable) firstFocusable.focus();
+      });
+    });
+  }
+
+  function closeMenu() {
+    panel.classList.remove('is-open');
+    overlay.classList.remove('is-open');
+    menuBtn.classList.remove('is-open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('mhdr-panel-open');
+    window.unlockBodyScroll();
+    // Kembalikan fokus ke tombol hamburger
+    if (_prevFocus && typeof _prevFocus.focus === 'function') {
+      setTimeout(function () { _prevFocus.focus(); }, 50);
+    }
+    // Sembunyikan panel setelah animasi selesai
+    var dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260;
+    setTimeout(function () {
+      if (!panel.classList.contains('is-open')) panel.hidden = true;
+    }, dur);
+  }
+
+  function toggleMenu() {
+    if (panel.classList.contains('is-open')) closeMenu();
+    else openMenu();
+  }
+
+  function applyFilter(cat, _btn) {
+    // Panggil filterCategory yang sudah ada di firebase-app.js
+    if (typeof window.filterCategory === 'function') {
+      // Cari tombol cat-btn yang sesuai untuk menyinkronkan highlight
+      var matchBtn = null;
+      document.querySelectorAll('.cat-btn').forEach(function (b) {
+        var txt = b.textContent.trim().toLowerCase();
+        if (cat === 'all' && txt.includes('semua')) matchBtn = b;
+        else if (cat !== 'all' && b.getAttribute('onclick') && b.getAttribute('onclick').includes(cat)) matchBtn = b;
+      });
+      window.filterCategory(cat, matchBtn);
+    }
+    scrollToSection('#products');
+  }
+
+  function scrollToSection(selector) {
+    setTimeout(function () {
+      var el = document.querySelector(selector);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
+  // Ekspos closeMobileMenu global (dipanggil dari onclick di HTML)
+  window.closeMobileMenu = closeMenu;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

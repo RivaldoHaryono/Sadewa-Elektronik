@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1.0,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#1F3A68" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Sadewa Admin Panel</title>
+
+    <link rel="manifest" href="/admin/manifest.json" />
+    <link rel="icon" type="image/x-icon" href="/icon/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/admin/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/admin/icons/icon-192.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/admin/css/admin.css" />
+  </head>
+  <body>
+    <!-- ── LAYAR LOGIN ─────────────────────────────────────────── -->
+    <main id="loginView" class="admin-login-screen">
+      <div class="admin-login-card">
+        <div class="admin-login-brand">
+          <img
+            src="/admin/icons/icon-192.png"
+            alt="Sadewa Admin"
+            class="admin-login-logo"
+          />
+          <div>
+            <h1 class="admin-login-title">Sadewa Admin</h1>
+            <p class="admin-login-sub">Masuk untuk mengelola toko</p>
+          </div>
+        </div>
+
+        <div id="loginErrorBox" class="admin-login-error" hidden></div>
+
+        <form id="adminLoginForm" novalidate>
+          <div class="form-group">
+            <label for="loginUsername">Username atau Email</label>
+            <input
+              type="text"
+              id="loginUsername"
+              placeholder="admin atau email@contoh.com"
+              autocomplete="username"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <button type="submit" id="loginSubmitBtn" class="btn-login">
+            Masuk
+          </button>
+        </form>
+
+        <div class="admin-login-footer">
+          <a href="/" class="admin-back-link">← Kembali ke Website</a>
+          <button
+            type="button"
+            id="installAppLoginBtn"
+            class="admin-btn-install-login"
+            hidden
+          >
+            📲 Pasang aplikasi
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── PANEL ADMIN ─────────────────────────────────────────── -->
+    <div id="adminPage" hidden>
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <div class="admin-topbar-title">⚙️ Sadewa Admin</div>
+          <span id="adminRoleBadge" class="admin-role-badge">Pemilik</span>
+        </div>
+
+        <div class="admin-topbar-actions">
+          <button
+            type="button"
+            class="admin-tab-btn active"
+            id="adminProdTabBtn"
+            data-tab="products"
+          >
+            📦 Produk
+          </button>
+          <button
+            type="button"
+            class="admin-tab-btn"
+            id="adminOrdersTabBtn"
+            data-tab="orders"
+            data-owner-only="true"
+          >
+            🧾 Pesanan
+          </button>
+          <button
+            type="button"
+            class="admin-tab-btn"
+            id="adminChatTabBtn"
+            data-tab="chat"
+            data-owner-only="true"
+          >
+            💬 Pesan
+            <span class="admin-tab-badge" id="adminChatTabBadge">0</span>
+          </button>
+          <button
+            type="button"
+            class="admin-tab-btn"
+            id="adminSettingsTabBtn"
+            data-tab="settings"
+            data-owner-only="true"
+          >
+            💳 Pembayaran
+          </button>
+
+          <button
+            type="button"
+            id="installAppBtn"
+            class="admin-btn-install"
+            hidden
+          >
+            📲 Pasang aplikasi
+          </button>
+          <a href="/" class="admin-btn-view">🏪 Lihat Website</a>
+          <button type="button" id="adminLogoutBtn" class="admin-btn-logout">
+            🚪 Logout
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-body">
+        <!-- ── TAB 1: PRODUK ───────────────────────────────────── -->
+        <section id="tabProducts" class="admin-tab-panel">
+          <div class="admin-stats-row" data-owner-only="true">
+            <div class="admin-stat-card">
+              <div class="admin-stat-icon">📦</div>
+              <div class="admin-stat-info">
+                <div class="admin-stat-val" id="statTotalProd">0</div>
+                <div class="admin-stat-label">Total Produk</div>
+              </div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-icon">💡</div>
+              <div class="admin-stat-info">
+                <div class="admin-stat-val" id="statLampu">0</div>
+                <div class="admin-stat-label">Lampu</div>
+              </div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-icon">💨</div>
+              <div class="admin-stat-info">
+                <div class="admin-stat-val" id="statKipas">0</div>
+                <div class="admin-stat-label">Kipas Angin</div>
+              </div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-icon">🔌</div>
+              <div class="admin-stat-info">
+                <div class="admin-stat-val" id="statKabel">0</div>
+                <div class="admin-stat-label">Kabel</div>
+              </div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-icon">📁</div>
+              <div class="admin-stat-info">
+                <div class="admin-stat-val" id="statLainnya">0</div>
+                <div class="admin-stat-label">Kategori Lain</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-grid" id="adminProductGrid">
+            <!-- Form Produk -->
+            <div class="admin-card" id="productFormCard">
+              <div class="admin-card-header">
+                <div class="admin-card-title" id="formCardTitle">
+                  ➕ Tambah Produk Baru
+                </div>
+                <button
+                  type="button"
+                  class="admin-btn-secondary"
+                  id="formResetBtn"
+                  style="display: none"
+                >
+                  ✕ Batal Edit
+                </button>
+              </div>
+              <div class="admin-card-body">
+                <input type="hidden" id="editProductId" />
+
+                <div class="admin-form-group" id="groupProductName">
+                  <label for="adminName">Nama Produk *</label>
+                  <input
+                    type="text"
+                    id="adminName"
+                    placeholder="Contoh: Lampu LED Philips"
+                  />
+                </div>
+
+                <div class="admin-form-row">
+                  <div class="admin-form-group" id="groupProductCategory">
+                    <label for="adminCategory">Kategori *</label>
+                    <select id="adminCategory"></select>
+                  </div>
+                  <div class="admin-form-group" id="groupProductStock">
+                    <label for="adminStock">Stok</label>
+                    <input
+                      type="number"
+                      id="adminStock"
+                      placeholder="0"
+                      min="0"
+                    />
+                  </div>
+                </div>
+
+                <div class="admin-form-group" id="groupProductActive">
+                  <label
+                    style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      id="adminActive"
+                      checked
+                      style="width: auto; accent-color: var(--primary)"
+                    />
+                    Tampilkan produk di website publik
+                  </label>
+                </div>
+
+                <div class="admin-form-group" id="groupProductDesc" data-owner-only="true">
+                  <label for="adminDesc">Deskripsi</label>
+                  <textarea
+                    id="adminDesc"
+                    placeholder="Deskripsi singkat produk..."
+                  ></textarea>
+                </div>
+
+                <div class="admin-form-group" id="groupProductImage">
+                  <label>📷 Gambar Utama Produk</label>
+                  <div class="product-img-preview-box" id="mainImgPreviewBox">
+                    <div class="placeholder-text">
+                      🖼️<br />Klik untuk upload gambar
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    id="adminMainImage"
+                    accept="image/*"
+                    style="display: none"
+                  />
+                  <button
+                    type="button"
+                    id="btnPickMainImage"
+                    class="admin-btn-secondary"
+                    style="width: 100%; margin-top: 0.4rem"
+                  >
+                    📁 Pilih Gambar Utama
+                  </button>
+                </div>
+
+                <div class="admin-form-group" id="groupProductVideo" data-owner-only="true">
+                  <label>🎥 Video Produk (Opsional)</label>
+                  <div class="product-img-preview-box" id="mainVideoPreviewBox">
+                    <div class="placeholder-text">
+                      🎬<br />Klik untuk upload video<br /><span
+                        style="font-size: 0.7rem; color: var(--gray)"
+                        >Maks 500MB</span
+                      >
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    id="adminMainVideo"
+                    accept="video/*"
+                    style="display: none"
+                  />
+                  <button
+                    type="button"
+                    id="btnPickMainVideo"
+                    class="admin-btn-secondary"
+                    style="width: 100%; margin-top: 0.4rem"
+                  >
+                    🎬 Pilih Video Produk
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-btn-secondary btn-clear-video"
+                    id="clearVideoBtn"
+                    style="display: none"
+                  >
+                    ✕ Hapus Video
+                  </button>
+                </div>
+
+                <div class="admin-form-group" id="groupProductPrice">
+                  <label for="adminPrice">Harga Dasar (Rp) *</label>
+                  <input
+                    type="text"
+                    id="adminPrice"
+                    inputmode="numeric"
+                    placeholder="15.000"
+                  />
+                  <div
+                    id="oldPriceHint"
+                    class="admin-old-price-hint"
+                    hidden
+                  ></div>
+                </div>
+
+                <div class="admin-form-group" id="groupProductDisplayPrice">
+                  <label for="adminDisplayPrice">Display Harga (opsional)</label>
+                  <input
+                    type="text"
+                    id="adminDisplayPrice"
+                    placeholder="Contoh: Mulai Rp 15.000"
+                  />
+                </div>
+
+                <div class="admin-form-group" id="groupProductEmoji" data-owner-only="true">
+                  <label for="adminEmoji">Emoji / Icon (jika tidak ada gambar)</label>
+                  <input type="text" id="adminEmoji" placeholder="💡" />
+                </div>
+
+                <div class="admin-form-group" id="groupHasVariants" data-owner-only="true">
+                  <label
+                    style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      id="hasVariants"
+                      style="width: auto; accent-color: var(--primary)"
+                    />
+                    Produk memiliki varian (harga &amp; gambar berbeda per varian)
+                  </label>
+                </div>
+
+                <div id="variantManagerSection" style="display: none">
+                  <div class="variant-manager">
+                    <div class="variant-manager-title">🎛️ Manajemen Varian</div>
+                    <div id="variantList"></div>
+                    <button
+                      type="button"
+                      id="addVariantBtn"
+                      class="add-variant-btn"
+                      data-owner-only="true"
+                    >
+                      + Tambah Varian
+                    </button>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.25rem">
+                  <button
+                    type="button"
+                    id="saveProductBtn"
+                    class="admin-btn-primary"
+                    style="flex: 1"
+                  >
+                    💾 Simpan Produk
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daftar Produk -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <div class="admin-card-title">
+                  📋 Daftar Produk (<span id="productCountLabel">0</span>)
+                </div>
+                <div class="admin-header-actions">
+                  <select id="adminFilterCat" class="admin-select"></select>
+                </div>
+              </div>
+              <div class="admin-card-body" style="padding: 1rem">
+                <input
+                  type="text"
+                  class="admin-search"
+                  id="adminSearch"
+                  placeholder="🔍 Cari produk..."
+                />
+                <div class="admin-product-list" id="adminProductList">
+                  <div class="admin-empty-state">
+                    <div class="admin-empty-icon">📦</div>
+                    <p>Memuat produk...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── TAB 2: PESANAN & INVOICE (Pemilik) ──────────────── -->
+        <section id="tabOrders" class="admin-tab-panel" data-owner-only="true" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div class="admin-card-title">
+                🧾 Pesanan &amp; Invoice (<span id="adminOrderCountLabel">0</span>)
+              </div>
+              <div class="admin-header-actions">
+                <select id="adminOrderFilterStatus" class="admin-select">
+                  <option value="all">Semua Status</option>
+                  <option value="Ditangguhkan">
+                    ⏸️ Ditangguhkan (Perlu Verifikasi)
+                  </option>
+                  <option value="Diproses">📦 Diproses</option>
+                  <option value="Dikirim">🚚 Dikirim</option>
+                  <option value="Selesai">✅ Selesai</option>
+                  <option value="Dibatalkan">❌ Dibatalkan</option>
+                </select>
+                <button
+                  type="button"
+                  id="reloadOrdersBtn"
+                  class="admin-btn-secondary"
+                  title="Muat ulang"
+                >
+                  🔄
+                </button>
+                <button
+                  type="button"
+                  id="exportFilteredBtn"
+                  class="admin-btn-export-outline"
+                  title="Export data sesuai pencarian, status &amp; tanggal yang sedang aktif"
+                >
+                  ⬇️ Export (Filter Aktif)
+                </button>
+                <button
+                  type="button"
+                  id="exportSoldBtn"
+                  class="admin-btn-export"
+                  title="Download CSV pesanan berstatus Selesai"
+                >
+                  🏆 Export Produk Terjual
+                </button>
+              </div>
+            </div>
+            <div class="admin-card-body" style="padding: 1rem">
+              <input
+                type="text"
+                class="admin-search"
+                id="adminOrderSearch"
+                placeholder="🔍 Cari nama, No. HP, atau No. Invoice..."
+              />
+              <div class="admin-filter-row">
+                <div class="admin-date-field">
+                  <label for="adminOrderDateFrom">Dari Tanggal</label>
+                  <input
+                    type="date"
+                    id="adminOrderDateFrom"
+                    class="admin-date-input"
+                  />
+                </div>
+                <div class="admin-date-field">
+                  <label for="adminOrderDateTo">Sampai Tanggal</label>
+                  <input
+                    type="date"
+                    id="adminOrderDateTo"
+                    class="admin-date-input"
+                  />
+                </div>
+              </div>
+              <div class="admin-order-list" id="adminOrderList">
+                <div class="admin-empty-state">
+                  <div class="admin-empty-icon">🧾</div>
+                  <p>Belum ada pesanan.</p>
+                </div>
+              </div>
+              <div class="admin-export-hint">
+                💡 <strong>Export (Filter Aktif)</strong> mengunduh CSV sesuai
+                pencarian, status &amp; rentang tanggal yang sedang kamu pilih di
+                atas. <strong>Export Produk Terjual</strong> otomatis menyaring
+                hanya pesanan berstatus <strong>✅ Selesai</strong>. Kedua
+                tombol hanya menyertakan pelanggan yang login via Google
+                (punya data email valid).
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── TAB 3: CHAT ADMIN (Dipulihkan dari 839bf45, Pemilik) ── -->
+        <section
+          class="admin-chat-panel"
+          id="adminChatPanel"
+          data-owner-only="true"
+          hidden
+        >
+          <div class="acp-sidebar">
+            <div class="acp-sidebar-header">
+              <div class="acp-sidebar-title">💬 Pesan Masuk</div>
+              <input
+                type="text"
+                class="acp-search"
+                id="acpSearch"
+                placeholder="Cari pelanggan..."
+              />
+            </div>
+            <div class="acp-conv-list" id="acpConvList">
+              <div class="acp-empty-state">
+                <div class="acp-empty-icon">💬</div>
+                <p style="font-size: 0.875rem">Belum ada percakapan</p>
+              </div>
+            </div>
+          </div>
+          <div class="acp-chat-area" id="acpChatArea">
+            <div class="acp-empty-state">
+              <div class="acp-empty-icon">📨</div>
+              <p style="font-size: 0.875rem; text-align: center">
+                Pilih percakapan<br />untuk mulai balas pesan
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── TAB 4: PENGATURAN PEMBAYARAN (Pemilik) ────────────── -->
+        <section
+          id="tabSettings"
+          class="admin-tab-panel"
+          data-owner-only="true"
+          hidden
+        >
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div class="admin-card-title">
+                💳 Pengaturan Pembayaran (<code>sadewaSettings/payment</code>)
+              </div>
+              <button
+                type="button"
+                id="reloadSettingsBtn"
+                class="admin-btn-secondary"
+              >
+                🔄 Muat Ulang
+              </button>
+            </div>
+            <div class="admin-card-body">
+              <form id="paymentSettingsForm" novalidate>
+                <div class="admin-settings-grid">
+                  <div class="admin-card" style="box-shadow: none">
+                    <div class="admin-card-header">
+                      <div class="admin-card-title">🏦 Rekening Transfer Bank (BRI)</div>
+                    </div>
+                    <div class="admin-card-body">
+                      <div class="admin-form-group">
+                        <label for="settingBankName">Nama Bank</label>
+                        <input
+                          type="text"
+                          id="settingBankName"
+                          placeholder="BRI"
+                          required
+                        />
+                      </div>
+                      <div class="admin-form-group">
+                        <label for="settingBankNumber">Nomor Rekening</label>
+                        <input
+                          type="text"
+                          id="settingBankNumber"
+                          placeholder="3456-01-001829-50-2"
+                          required
+                        />
+                      </div>
+                      <div class="admin-form-group">
+                        <label for="settingBankHolder">Atas Nama</label>
+                        <input
+                          type="text"
+                          id="settingBankHolder"
+                          placeholder="AI JULAEHA"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="admin-card" style="box-shadow: none">
+                    <div class="admin-card-header">
+                      <div class="admin-card-title">📲 QRIS Toko</div>
+                    </div>
+                    <div class="admin-card-body">
+                      <div class="admin-form-group">
+                        <label for="settingQrisUrl">URL Gambar QRIS</label>
+                        <input
+                          type="text"
+                          id="settingQrisUrl"
+                          placeholder="/qris-sadewa.jpeg atau URL HTTPS"
+                          required
+                        />
+                        <input
+                          type="file"
+                          id="settingQrisFile"
+                          accept="image/*"
+                          style="display: none"
+                        />
+                        <button
+                          type="button"
+                          id="btnPickQrisFile"
+                          class="admin-btn-secondary"
+                          style="margin-top: 0.45rem; width: 100%"
+                        >
+                          🖼️ Upload Gambar QRIS Baru (Firebase Storage)
+                        </button>
+                        <img
+                          id="settingQrisPreview"
+                          src="/qris-sadewa.jpeg"
+                          alt="Preview QRIS"
+                          class="admin-qris-preview"
+                        />
+                      </div>
+                      <div class="admin-form-group">
+                        <label for="settingQrisMerchant">Nama Merchant</label>
+                        <input
+                          type="text"
+                          id="settingQrisMerchant"
+                          placeholder="SADEWA ELEKTRONIK CIDAHU"
+                          required
+                        />
+                      </div>
+                      <div class="admin-form-group">
+                        <label for="settingQrisNmid">NMID</label>
+                        <input
+                          type="text"
+                          id="settingQrisNmid"
+                          placeholder="ID1024348386623 · A01"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    margin-top: 1.25rem;
+                    display: flex;
+                    justify-content: flex-end;
+                  "
+                >
+                  <button
+                    type="submit"
+                    id="saveSettingsBtn"
+                    class="admin-btn-primary"
+                  >
+                    💾 Simpan Pengaturan Pembayaran
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ── INVOICE MODAL ───────────────────────────────────────── -->
+    <div id="invoiceModal" class="payment-modal">
+      <div class="payment-container invoice-container">
+        <div class="payment-header no-print">
+          <h2 class="payment-title" style="font-size: 1.35rem">
+            🧾 Invoice Pesanan
+          </h2>
+          <button
+            type="button"
+            id="closeInvoiceHeaderBtn"
+            class="payment-close"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="invoiceContent"></div>
+        <div class="invoice-actions no-print">
+          <button
+            type="button"
+            id="printInvoiceBtn"
+            class="btn-add-cart-wide"
+          >
+            🖨️ Cetak / Simpan PDF
+          </button>
+          <button
+            type="button"
+            id="closeInvoiceFooterBtn"
+            class="cart-clear-btn"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-notif" id="adminNotif"></div>
+
+    <script type="module" src="/admin/js/app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/admin/sw.js", { scope: "/admin/" })
+            .catch((err) => console.warn("SW admin gagal:", err));
+        });
+      }
+    </script>
+  </body>
+</html>

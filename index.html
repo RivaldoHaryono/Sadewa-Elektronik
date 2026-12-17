@@ -163,151 +163,188 @@
       </div>
     </div>
     <div id="mainWebsite" class="page-container active">
-      <section class="hero-section" id="home">
-        <div class="hero-bg"></div>
-        <div class="hero-grid"></div>
-        <div class="hero-orb hero-orb-1"></div>
-        <div class="hero-orb hero-orb-2"></div>
-        <div class="hero-orb hero-orb-3"></div>
-        <div class="hero-inner">
-          <div class="hero-left">
-            <div class="hero-eyebrow">
-              <div class="hero-eyebrow-dot"></div>
-              Pusat Elektronik #1 Cidahu
-            </div>
-            <h1 class="hero-headline">
-              Semua Kebutuhan<br /><span class="hl-accent"
-                >Listrik &amp; Elektronik</span
-              ><br />Ada di Sini
-            </h1>
-            <p class="hero-sub">
-              Dari <strong>lampu LED</strong>, <strong>kipas angin</strong>,
-              kabel, saklar, hingga antena — kami menyediakan produk berkualitas
-              dengan <strong>harga terjangkau</strong> dan pelayanan cepat.
-            </p>
-            <div class="hero-usps">
-              <div class="hero-usp"><span>⚡</span> Harga Kompetitif</div>
-              <div class="hero-usp"><span></span> Proses Cepat</div>
-              <div class="hero-usp"><span></span> AI Assistant</div>
-              <div class="hero-usp"><span></span> Cidahu, Jawa Barat</div>
-              <div class="hero-usp"><span></span> Banyak Metode Bayar</div>
-              <div class="hero-usp"><span></span> Respon via WhatsApp</div>
-            </div>
-            <div class="hero-ctas">
-              <a href="#products" class="hero-cta-primary"
-                >Lihat Produk Unggulan</a
-              >
-              <a
-                href="https://wa.me/6285872189172"
-                class="hero-cta-secondary"
-                target="_blank"
-                >Tanya via WhatsApp</a
-              >
-            </div>
-            <div class="hero-stats">
-              <div class="hero-stat">
-                <div class="hero-stat-num">100+</div>
-                <div class="hero-stat-label">Produk Tersedia</div>
-              </div>
-              <div class="hero-stat">
-                <div class="hero-stat-num">4.9★</div>
-                <div class="hero-stat-label">Rating Pelanggan</div>
-              </div>
-              <div class="hero-stat">
-                <div class="hero-stat-num">7 Hari</div>
-                <div class="hero-stat-label">Buka Setiap Hari</div>
-              </div>
-              <div class="hero-stat">
-                <div class="hero-stat-num">08–20</div>
-                <div class="hero-stat-label">Jam Operasional</div>
-              </div>
+      <!-- ══ Header Mobile (≤767px) ══════════════════════════════════════
+           Hanya tampil di HP. Desktop tetap pakai nav.nav-container.
+           Ikon, panel, dan logika ada di Script.js (blok MOBILE HEADER).
+      ════════════════════════════════════════════════════════════════ -->
+      <header class="mhdr" id="mobileHeader" aria-label="Header mobile">
+        <a href="#home" class="mhdr-logo" aria-label="Sadewa Elektronik, halaman utama">
+          <img
+            src="./icon/logo-sadewa.png"
+            alt="Sadewa"
+            class="mhdr-logo-img"
+            width="44"
+            height="44"
+          />
+          <span class="mhdr-logo-text">SADEWA</span>
+        </a>
+        <div class="mhdr-actions">
+          <!-- Ikon cari: membuka search overlay yang sudah ada -->
+          <button
+            id="soTriggerBtnMobile"
+            class="mhdr-icon-btn"
+            type="button"
+            aria-label="Cari produk"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+          </button>
+          <!-- Ikon hamburger / X -->
+          <button
+            id="mhdrMenuBtn"
+            class="mhdr-icon-btn mhdr-hamburger"
+            type="button"
+            aria-label="Buka menu kategori"
+            aria-expanded="false"
+            aria-controls="mhdrPanel"
+          >
+            <span class="mhdr-bar"></span>
+            <span class="mhdr-bar"></span>
+            <span class="mhdr-bar"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ══ Panel menu kategori ═════════════════════════════════════════ -->
+      <div class="mhdr-overlay" id="mhdrOverlay" aria-hidden="true"></div>
+      <div
+        class="mhdr-panel"
+        id="mhdrPanel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu kategori"
+        hidden
+      >
+        <div class="mhdr-panel-inner">
+          <!-- Semua Produk -->
+          <button
+            class="mhdr-cat-row mhdr-all"
+            type="button"
+            data-filter="all"
+          >
+            <span>Semua Produk</span>
+            <svg class="mhdr-arrow" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <p class="mhdr-section-title">Kategori</p>
+
+          <!-- Kelompok 1: Peralatan Rumah Tangga -->
+          <div class="mhdr-group">
+            <button class="mhdr-cat-row mhdr-group-toggle" type="button" aria-expanded="false">
+              <span>Peralatan Rumah Tangga</span>
+              <svg class="mhdr-arrow mhdr-group-arrow" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="mhdr-sublist" hidden>
+              <button class="mhdr-sub-row" type="button" data-filter="Kipas Angin">Kipas Angin</button>
+              <button class="mhdr-sub-row" type="button" data-filter="Lampu">Lampu</button>
             </div>
           </div>
-          <div class="hero-right">
-            <div class="hero-showcase">
-              <div class="hero-badge-float hero-badge-float-1">
-                <div class="hero-badge-icon">🔥</div>
-                <div class="hero-badge-info">
-                  <div class="hero-badge-val">Promo Aktif</div>
-                  <div class="hero-badge-sub">Stok terbatas!</div>
-                </div>
-              </div>
-              <div class="hero-main-card">
-                <div class="hero-card-label">— Kategori Produk</div>
-                <div class="hero-product-icons hero-product-icons--3col">
-                  <a
-                    href="#products"
-                    class="hero-product-icon-box"
-                    onclick="filterCategoryGroup(['Kipas Angin', 'Lampu'])"
-                  >
-                    <span class="pib-icon">🏠</span>
-                    <span class="pib-label"
-                      >Peralatan Rumah Tangga<br /><small
-                        >Kipas, lampu &amp; lainnya</small
-                      ></span
-                    >
-                  </a>
-                  <a
-                    href="#products"
-                    class="hero-product-icon-box"
-                    onclick="
-                      filterCategoryGroup(['Kabel', 'Saklar', 'Stopkontak'])
-                    "
-                  >
-                    <span class="pib-icon">⚡</span>
-                    <span class="pib-label"
-                      >Peralatan Listrik<br /><small
-                        >Kabel, saklar, stopkontak</small
-                      ></span
-                    >
-                  </a>
-                  <a
-                    href="#products"
-                    class="hero-product-icon-box"
-                    onclick="filterCategoryGroup(['Lainnya'])"
-                  >
-                    <span class="pib-icon">🔧</span>
-                    <span class="pib-label"
-                      >Peralatan Pertukangan<br /><small
-                        >Alat &amp; perkakas kerja</small
-                      ></span
-                    >
-                  </a>
-                </div>
-                <div class="hero-promo-strip">
-                  <div class="hero-promo-text">
-                    <div class="hero-promo-title">🏷️ Info Toko</div>
-                    <div class="hero-promo-value">Buka 08:00 – 20:00</div>
-                  </div>
-                  <button class="hero-promo-cta" onclick="scrollToContact()">
-                    📍 Lokasi Kami
-                  </button>
-                </div>
-              </div>
-              <div class="hero-badge-float hero-badge-float-2">
-                <div class="hero-badge-icon">🤖</div>
-                <div class="hero-badge-info">
-                  <div class="hero-badge-val">AI Assistant</div>
-                  <div class="hero-badge-sub">Siap bantu 24/7</div>
-                </div>
-              </div>
+
+          <!-- Kelompok 2: Peralatan Listrik -->
+          <div class="mhdr-group">
+            <button class="mhdr-cat-row mhdr-group-toggle" type="button" aria-expanded="false">
+              <span>Peralatan Listrik</span>
+              <svg class="mhdr-arrow mhdr-group-arrow" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="mhdr-sublist" hidden>
+              <button class="mhdr-sub-row" type="button" data-filter="Kabel">Kabel</button>
+              <button class="mhdr-sub-row" type="button" data-filter="Saklar">Saklar</button>
+              <button class="mhdr-sub-row" type="button" data-filter="Stopkontak">Stopkontak</button>
+              <button class="mhdr-sub-row" type="button" data-filter="Antena">Antena</button>
             </div>
-            <div class="hero-trust">
-              <div class="hero-trust-item">
-                <span class="ti-check">✓</span> Produk Bergaransi
-              </div>
-              <div class="hero-trust-item">
-                <span class="ti-check">✓</span> Bayar Aman
-              </div>
-              <div class="hero-trust-item">
-                <span class="ti-check">✓</span> WhatsApp Responsif
-              </div>
+          </div>
+
+          <!-- Kelompok 3: Peralatan Pertukangan -->
+          <div class="mhdr-group">
+            <button class="mhdr-cat-row mhdr-group-toggle" type="button" aria-expanded="false">
+              <span>Peralatan Pertukangan</span>
+              <svg class="mhdr-arrow mhdr-group-arrow" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="mhdr-sublist" hidden>
+              <button class="mhdr-sub-row" type="button" data-filter="Lainnya">Alat &amp; Perkakas</button>
+              <p class="mhdr-soon">Koleksi lengkap segera hadir</p>
             </div>
           </div>
         </div>
-        <div class="hero-scroll">
-          <div class="hero-scroll-line"></div>
-          Scroll
+
+        <!-- Footer panel: aksi -->
+        <div class="mhdr-panel-footer">
+          <button
+            class="mhdr-footer-action"
+            type="button"
+            aria-label="Keranjang"
+            onclick="toggleCart(); closeMobileMenu();"
+            id="mhdrCartBtn"
+          >
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.5 5.5h4.3l3.1 13.2a1.6 1.6 0 0 0 1.6 1.2h11.2a1.6 1.6 0 0 0 1.5-1.1L27.8 10H7.9"
+                    stroke="#1d1d1f" stroke-width="2"/>
+              <circle cx="12.5" cy="25.2" r="2" fill="#1d1d1f"/>
+              <circle cx="22.2" cy="25.2" r="2" fill="#1d1d1f"/>
+            </svg>
+            <span class="mhdr-footer-badge" id="mhdrCartBadge">0</span>
+          </button>
+          <button
+            class="mhdr-footer-action"
+            type="button"
+            aria-label="Akun Google"
+            onclick="document.getElementById('btnLoginGoogle').click(); closeMobileMenu();"
+          >
+            <svg width="22" height="22" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+              <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+              <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+              <path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.997 8.997 0 000 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
+              <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
+            </svg>
+          </button>
+          <button
+            class="mhdr-footer-action"
+            type="button"
+            aria-label="Pengaturan admin"
+            onclick="showLoginModal(); closeMobileMenu();"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.8"
+                 stroke-linecap="round" width="22" height="22">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <a
+            href="https://wa.me/6285872189172"
+            class="mhdr-footer-wa"
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick="closeMobileMenu();"
+          >Tanya via WhatsApp</a>
+        </div>
+      </div>
+
+      <!-- Hero: gambar banner tunggal, teks sudah di dalam gambar -->
+      <section class="hero-section" id="home">
+        <div class="hero-banner-wrap">
+          <img
+            src="./icon/hp%20sadewa.jpeg"
+            alt="Sadewa Elektronik &amp; Listrik Terlengkap — Dipercaya Ribuan Pelanggan Dari Dulu Sampai Kini"
+            class="hero-banner-img"
+            width="1280"
+            height="720"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <!-- CTA di bawah gambar, tidak menimpa teks dalam gambar -->
+        <div class="hero-banner-ctas">
+          <a href="#products" class="hero-cta-primary">Lihat Produk Unggulan</a>
+          <a
+            href="https://wa.me/6285872189172"
+            class="hero-cta-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Tanya via WhatsApp</a
+          >
         </div>
       </section>
       <nav aria-label="Navigasi utama">
