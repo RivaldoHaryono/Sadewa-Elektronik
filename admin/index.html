@@ -18,7 +18,12 @@
 
     <link rel="manifest" href="/admin/manifest.json" />
     <link rel="icon" type="image/x-icon" href="/icon/favicon.ico" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/admin/icons/icon-192.png" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/admin/icons/icon-192.png"
+    />
     <link rel="apple-touch-icon" href="/admin/icons/icon-192.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -237,7 +242,12 @@
 
                 <div class="admin-form-group" id="groupProductActive">
                   <label
-                    style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 0.45rem;
+                      cursor: pointer;
+                    "
                   >
                     <input
                       type="checkbox"
@@ -249,7 +259,11 @@
                   </label>
                 </div>
 
-                <div class="admin-form-group" id="groupProductDesc" data-owner-only="true">
+                <div
+                  class="admin-form-group"
+                  id="groupProductDesc"
+                  data-owner-only="true"
+                >
                   <label for="adminDesc">Deskripsi</label>
                   <textarea
                     id="adminDesc"
@@ -280,7 +294,11 @@
                   </button>
                 </div>
 
-                <div class="admin-form-group" id="groupProductVideo" data-owner-only="true">
+                <div
+                  class="admin-form-group"
+                  id="groupProductVideo"
+                  data-owner-only="true"
+                >
                   <label>🎥 Video Produk (Opsional)</label>
                   <div class="product-img-preview-box" id="mainVideoPreviewBox">
                     <div class="placeholder-text">
@@ -330,7 +348,9 @@
                 </div>
 
                 <div class="admin-form-group" id="groupProductDisplayPrice">
-                  <label for="adminDisplayPrice">Display Harga (opsional)</label>
+                  <label for="adminDisplayPrice"
+                    >Display Harga (opsional)</label
+                  >
                   <input
                     type="text"
                     id="adminDisplayPrice"
@@ -338,21 +358,37 @@
                   />
                 </div>
 
-                <div class="admin-form-group" id="groupProductEmoji" data-owner-only="true">
-                  <label for="adminEmoji">Emoji / Icon (jika tidak ada gambar)</label>
+                <div
+                  class="admin-form-group"
+                  id="groupProductEmoji"
+                  data-owner-only="true"
+                >
+                  <label for="adminEmoji"
+                    >Emoji / Icon (jika tidak ada gambar)</label
+                  >
                   <input type="text" id="adminEmoji" placeholder="💡" />
                 </div>
 
-                <div class="admin-form-group" id="groupHasVariants" data-owner-only="true">
+                <div
+                  class="admin-form-group"
+                  id="groupHasVariants"
+                  data-owner-only="true"
+                >
                   <label
-                    style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 0.45rem;
+                      cursor: pointer;
+                    "
                   >
                     <input
                       type="checkbox"
                       id="hasVariants"
                       style="width: auto; accent-color: var(--primary)"
                     />
-                    Produk memiliki varian (harga &amp; gambar berbeda per varian)
+                    Produk memiliki varian (harga &amp; gambar berbeda per
+                    varian)
                   </label>
                 </div>
 
@@ -413,11 +449,18 @@
         </section>
 
         <!-- ── TAB 2: PESANAN & INVOICE (Pemilik) ──────────────── -->
-        <section id="tabOrders" class="admin-tab-panel" data-owner-only="true" hidden>
+        <section
+          id="tabOrders"
+          class="admin-tab-panel"
+          data-owner-only="true"
+          hidden
+        >
           <div class="admin-card">
             <div class="admin-card-header">
               <div class="admin-card-title">
-                🧾 Pesanan &amp; Invoice (<span id="adminOrderCountLabel">0</span>)
+                🧾 Pesanan &amp; Invoice (<span id="adminOrderCountLabel"
+                  >0</span
+                >)
               </div>
               <div class="admin-header-actions">
                 <select id="adminOrderFilterStatus" class="admin-select">
@@ -489,10 +532,10 @@
               </div>
               <div class="admin-export-hint">
                 💡 <strong>Export (Filter Aktif)</strong> mengunduh CSV sesuai
-                pencarian, status &amp; rentang tanggal yang sedang kamu pilih di
-                atas. <strong>Export Produk Terjual</strong> otomatis menyaring
-                hanya pesanan berstatus <strong>✅ Selesai</strong>. Kedua
-                tombol hanya menyertakan pelanggan yang login via Google
+                pencarian, status &amp; rentang tanggal yang sedang kamu pilih
+                di atas. <strong>Export Produk Terjual</strong> otomatis
+                menyaring hanya pesanan berstatus <strong>✅ Selesai</strong>.
+                Kedua tombol hanya menyertakan pelanggan yang login via Google
                 (punya data email valid).
               </div>
             </div>
@@ -558,7 +601,9 @@
                 <div class="admin-settings-grid">
                   <div class="admin-card" style="box-shadow: none">
                     <div class="admin-card-header">
-                      <div class="admin-card-title">🏦 Rekening Transfer Bank (BRI)</div>
+                      <div class="admin-card-title">
+                        🏦 Rekening Transfer Bank (BRI)
+                      </div>
                     </div>
                     <div class="admin-card-body">
                       <div class="admin-form-group">
@@ -686,11 +731,7 @@
         </div>
         <div id="invoiceContent"></div>
         <div class="invoice-actions no-print">
-          <button
-            type="button"
-            id="printInvoiceBtn"
-            class="btn-add-cart-wide"
-          >
+          <button type="button" id="printInvoiceBtn" class="btn-add-cart-wide">
             🖨️ Cetak / Simpan PDF
           </button>
           <button
